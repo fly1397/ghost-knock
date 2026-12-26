@@ -1,5 +1,5 @@
-import {activeVentLinks,sabotageUtility,localFault,tickAir,powerOrder,autoRepair} from './infrastructure.js';
-export {repairUtility,toggleVent,localFault,ventClosed,localPowered,airQuality,powerPriority,cyclePriority,installEmergency} from './infrastructure.js';
+import {activeVentLinks,sabotageUtility,localFault,tickAir,powerOrder,autoRepair,tickBatteries,powerDemand} from './infrastructure.js';
+export {repairUtility,toggleVent,localFault,ventClosed,localPowered,airQuality,powerPriority,cyclePriority,installEmergency,batteryCharge} from './infrastructure.js';
 import {seeded} from './legacy.js';
 import {record,finalize,chooseFinale,finaleOptions} from './endings.js';
 export {finalize,chooseFinale,finaleOptions};
@@ -49,7 +49,7 @@ tickAir(s);
 const snapshot=s.pollution.map(x=>Math.min(100,x));
 const links=activeVentLinks(s,linksFor(s));
 s.pollution=snapshot.map((value,i)=>Math.min(100,Math.max(0,value-2)+links.reduce((sum,[a,b])=>sum+(a===i?Math.floor(snapshot[b]/(hasTech(s,'containment')?20:10)):b===i?Math.floor(snapshot[a]/(hasTech(s,'containment')?20:10)):0),0)));for(const p of powerOrder(s,s.people)){expose(s,p,'environment',Math.floor(s.pollution[p.room]/5),'房间暴露');progress(s,p);if(p.pollution===100&&p.room!==1&&p.profile?.subtype!=='guardian'){s.integrity-=12;s.log.push(p.name+' 发生异变！')}runResident(s,p)}
-tickChains(s,rng);resolveEvent(s,rng);for(const p of [...s.people])if((p.health??100)<=0){departure(s,p);s.people=s.people.filter(q=>q.id!==p.id);s.log.push(p.name+' 未能撑过这一夜。');}socialNight(s,rng);s.food+=2;s.food-=1+s.people.length+(s.difficulty==='nightmare'?1:0);if(s.people.length===0)s.food-=2;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';finalize(s);return}if(s.day===15){s.phase='won';finalize(s);return}s.day++;s.phase='day';tickWorld(s);if(s.integrity<=0){s.phase='lost';finalize(s);return;}tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
+tickBatteries(s);tickChains(s,rng);resolveEvent(s,rng);for(const p of [...s.people])if((p.health??100)<=0){departure(s,p);s.people=s.people.filter(q=>q.id!==p.id);s.log.push(p.name+' 未能撑过这一夜。');}socialNight(s,rng);s.food+=2;s.food-=1+s.people.length+(s.difficulty==='nightmare'?1:0);if(s.people.length===0)s.food-=2;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';finalize(s);return}if(s.day===15){s.phase='won';finalize(s);return}s.day++;s.phase='day';tickWorld(s);if(s.integrity<=0){s.phase='lost';finalize(s);return;}tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
 
 export function activity(p,s){
  if((p.health??100)<=0)return '无法行动';
@@ -81,3 +81,5 @@ export function resolveEvent(s,rng=Math.random){
  else if(p.kind==='hostile'){s.food=Math.max(0,s.food-2);s.log.push('仓库少了两份食物，原因不明。');}
  else {s.materials++;s.log.push(p.name+' 找到一份可用材料。');}
 }
+
+export function powerForecast(s){return powerDemand(s,activity);}
