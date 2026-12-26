@@ -11,3 +11,5 @@ test('face controls are independent and bounded',()=>{const a=createHumanRig(),b
 
 import {gazeAngles} from '../src/face-animation.js';
 test('gaze targets are bounded and behind-head targets ignored',()=>{assert.deepEqual(gazeAngles(0,0,1),{yaw:0,pitch:-0});assert.equal(gazeAngles(10,0,1).yaw,.45);assert.equal(gazeAngles(0,10,1).pitch,-.3);assert.deepEqual(gazeAngles(1,1,-1),{yaw:0,pitch:0});});
+
+test('appearance variants differ in geometry while retaining facial controls',()=>{const a=createHumanRig({variant:0}),b=createHumanRig({variant:2});try{let x,y;a.scene.traverse(o=>{if(o.isSkinnedMesh)x=o.geometry.attributes.position.count;});b.scene.traverse(o=>{if(o.isSkinnedMesh)y=o.geometry.attributes.position.count;});assert.notEqual(x,y);assert.ok(b.scene.getObjectByName('eyeL'));}finally{a.dispose();b.dispose();}});
