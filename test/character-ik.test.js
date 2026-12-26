@@ -4,3 +4,5 @@ test('contact envelope is limited to knock phase',()=>{assert.equal(knockContact
 
 import {contactEvent,impactDisplacement} from '../src/character-ik.js';
 test('contact events deduplicate and reject distant hands',()=>{assert.equal(contactEvent(.6,.01,-1),0);assert.equal(contactEvent(.6,.01,0),null);assert.equal(contactEvent(.6,.1,-1),null);assert.equal(contactEvent(2,.01,-1),null);assert.equal(contactEvent(6.6,.01,0),1);assert.equal(impactDisplacement(.4),0);assert.ok(Math.abs(impactDisplacement(.02))<=.025);});
+
+test('IK reduces error under nonuniform actor scaling',()=>{for(const [w,h] of [[.91,1.04],[1.12,.93]]){const rig=createHumanRig();try{rig.scene.scale.set(w,h,w);rig.scene.updateMatrixWorld(true);const hand=rig.scene.getObjectByName('handR'),target=hand.getWorldPosition(new Vector3()).add(new Vector3(0,.12,.18));const before=hand.getWorldPosition(new Vector3()).distanceTo(target);assert.ok(reachHand(rig.scene,target)<before*.7);}finally{rig.dispose();}}});
