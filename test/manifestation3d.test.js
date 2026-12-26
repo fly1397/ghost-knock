@@ -1,3 +1,6 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {forms,manifestationPose} from '../src/manifestation3d.js';import {species,ecology} from '../src/anomalies.js';
+import * as T from 'three';
+import test from 'node:test';import assert from 'node:assert/strict';import {forms,manifestationPose,createManifestation} from '../src/manifestation3d.js';import {species,ecology} from '../src/anomalies.js';
 test('all eight profiles require observed activity and expire',()=>{assert.equal(new Set(species.map(k=>forms[k][0])).size,8);for(const type of species){assert.equal(manifestationPose({kind:'ghost',profile:{subtype:type}},2,0),null);assert.ok(manifestationPose({manifestation:{type,day:1}},2,0));assert.equal(manifestationPose({manifestation:{type,day:1}},3,0),null);}});
 test('sealed ghost does not manifest, observed shadow does',()=>{const p={id:1,kind:'ghost',room:0,profile:{subtype:'shadow'}};const s={day:1,people:[p],pollution:[0],power:5,log:[],protection:{0:{ward:true}}};ecology(s);assert.equal(p.manifestation,undefined);ecology(s);assert.deepEqual(p.manifestation,{type:'shadow',day:1});});
+
+test('all species create spatial geometry and expire without leaking children',()=>{const parent=new T.Group(),fx=createManifestation(parent);for(const type of species){fx.update({manifestation:{type,day:1}},2,1);assert.ok(parent.children[0].children.length>=2);assert.equal(parent.children[0].visible,true);}fx.update({},3,1);assert.equal(parent.children[0].visible,false);fx.dispose();assert.equal(parent.children.length,0);});
