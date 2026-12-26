@@ -1,0 +1,15 @@
+import {capResources} from './buildings.js';
+export const factions={rescue:'晨曦救援队',trade:'灰路商队',research:'回声研究所',hostile:'铁幕团'};
+const stories=[
+ {key:'rescue',day:3,faction:'rescue',title:'断续求救',message:'晨曦请求两份食物救助撤离者。',options:[{key:'aid',label:'捐赠2食物',cost:{food:2},rep:25},{key:'decline',label:'拒绝援助',rep:-10}]},
+ {key:'trade',day:5,faction:'trade',title:'灰路交易',message:'商队愿以药品交换维修材料。',options:[{key:'exchange',label:'2材料换2药品',cost:{materials:2},gain:{medicine:2},rep:20},{key:'decline',label:'拒绝交易',rep:-5}]},
+ {key:'tribute',day:7,faction:'hostile',title:'铁幕通牒',message:'铁幕团要求缴纳物资，否则将破坏外围设施。',options:[{key:'pay',label:'缴纳3食物',cost:{food:3},rep:15},{key:'resist',label:'拒绝并加固外围',cost:{materials:2},rep:-20},{key:'ignore',label:'不回应',rep:-30,damage:12}]},
+ {key:'research',day:8,faction:'research',title:'回声档案',message:'研究所请求共享异常观察资料，承诺提供灾变记录。',options:[{key:'share',label:'共享资料（2研究点）',cost:{research:2},rep:25,clue:'回声记录：灾变前的实验试图让不同观察者共享同一现实。'},{key:'decline',label:'保留资料',rep:-5}]},
+ {key:'evac',day:12,faction:'rescue',title:'最后撤离信号',message:'晨曦正在确认撤离名单，只有建立信任的庇护所能够获得坐标。',options:[{key:'accept',label:'确认撤离坐标',minRep:20,cost:{power:1},rep:10,flag:'evacuation'},{key:'stay',label:'留守庇护所',rep:0}]}
+];
+const clamp=n=>Math.max(-100,Math.min(100,n));
+export function reputation(s,key){return s.reputation?.[key]??0;}
+export function tickWorld(s){s.broadcasts??=[];for(const b of s.broadcasts){if(b.status==='open'&&s.day>b.due){b.status='expired';if(b.key==='tribute'){s.integrity-=12;s.log.push('外围设施遭到破坏。');}}}for(const t of stories){if(s.day>=t.day&&s.day<=t.day+1&&!s.broadcasts.some(b=>b.key===t.key)){s.broadcasts.push({key:t.key,status:'open',due:t.day+1});s.log.push('收到广播：'+t.title);}}}
+function available(s,t,o){return Object.entries(o.cost??{}).every(([k,n])=>(s[k]??0)>=n)&&reputation(s,t.faction)>=(o.minRep??-100);}
+export function respond(s,key,choice){if(!['day','night'].includes(s.phase))return false;const b=s.broadcasts?.find(b=>b.key===key&&b.status==='open'),t=stories.find(t=>t.key===key),o=t?.options.find(o=>o.key===choice);if(!b||!o||s.day>b.due||!available(s,t,o))return false;for(const [k,n] of Object.entries(o.cost??{}))s[k]-=n;for(const [k,n] of Object.entries(o.gain??{}))s[k]=(s[k]??0)+n;s.integrity-=o.damage??0;(s.reputation??={})[t.faction]=clamp(reputation(s,t.faction)+o.rep);if(o.clue){s.worldFragments??=[];if(!s.worldFragments.includes(o.clue))s.worldFragments.push(o.clue);}if(o.flag)(s.storyFlags??={})[o.flag]=true;b.status='resolved';b.choice=choice;capResources(s);return true;}
+export function worldView(s){return {factions:Object.entries(factions).map(([key,name])=>({name,rep:reputation(s,key)})),broadcasts:(s.broadcasts??[]).map(b=>{const t=stories.find(t=>t.key===b.key);return {key:b.key,title:t.title,message:t.message,status:b.status,due:b.due,options:b.status==='open'?t.options.map(o=>({key:o.key,label:o.label,enabled:available(s,t,o)})):[]};}),truthReady:(s.worldFragments??[]).length>=4&&Object.values(s.codex??{}).filter(e=>e.verified).length>=2,evacuation:!!s.storyFlags?.evacuation};}
