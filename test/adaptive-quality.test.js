@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createAdaptiveQuality} from '../src/quality3d.js';
+test('sustained pressure lowers quality and sustained recovery restores ceiling',()=>{const q=createAdaptiveQuality('medium');assert.equal(q.sample(15),'medium');assert.equal(q.sample(15),'medium');assert.equal(q.sample(15),'low');for(let i=0;i<16;i++)assert.equal(q.sample(60),'low');assert.equal(q.sample(60),'medium');for(let i=0;i<30;i++)assert.equal(q.sample(60),'medium');});
+test('invalid samples and low ceiling do not upgrade',()=>{const q=createAdaptiveQuality('low');assert.equal(q.sample(NaN),'low');for(let i=0;i<30;i++)assert.equal(q.sample(60),'low');});
