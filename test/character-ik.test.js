@@ -1,3 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {Vector3} from 'three';import {createHumanRig} from '../src/human-rig.js';import {reachHand,knockContactWeight} from '../src/character-ik.js';
 test('IK reduces hand error for reachable target',()=>{const rig=createHumanRig();try{rig.scene.updateMatrixWorld(true);const hand=rig.scene.getObjectByName('handR'),target=hand.getWorldPosition(new Vector3()).add(new Vector3(0,.15,.25));const before=hand.getWorldPosition(new Vector3()).distanceTo(target);assert.ok(reachHand(rig.scene,target)<before*.5);}finally{rig.dispose();}});
 test('contact envelope is limited to knock phase',()=>{assert.equal(knockContactWeight(.6),1);assert.equal(knockContactWeight(2),0);assert.ok(knockContactWeight(6.6)>.99);});
+
+import {contactEvent,impactDisplacement} from '../src/character-ik.js';
+test('contact events deduplicate and reject distant hands',()=>{assert.equal(contactEvent(.6,.01,-1),0);assert.equal(contactEvent(.6,.01,0),null);assert.equal(contactEvent(.6,.1,-1),null);assert.equal(contactEvent(2,.01,-1),null);assert.equal(contactEvent(6.6,.01,0),1);assert.equal(impactDisplacement(.4),0);assert.ok(Math.abs(impactDisplacement(.02))<=.025);});
