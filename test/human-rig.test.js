@@ -8,3 +8,6 @@ test('condition priority and consolidated draw groups',()=>{assert.equal(charact
 
 import {facePose,updateFace} from '../src/face-animation.js';
 test('face controls are independent and bounded',()=>{const a=createHumanRig(),b=createHumanRig();try{updateFace(a.scene,4.45,0,true);assert.ok(a.scene.getObjectByName('lidL').scale.y>.99);assert.equal(b.scene.getObjectByName('lidL').scale.y,.03);assert.ok(facePose(1,0,true).jaw>0);assert.equal(facePose(1,0,false).jaw,0);}finally{a.dispose();b.dispose();}});
+
+import {gazeAngles} from '../src/face-animation.js';
+test('gaze targets are bounded and behind-head targets ignored',()=>{assert.deepEqual(gazeAngles(0,0,1),{yaw:0,pitch:-0});assert.equal(gazeAngles(10,0,1).yaw,.45);assert.equal(gazeAngles(0,10,1).pitch,-.3);assert.deepEqual(gazeAngles(1,1,-1),{yaw:0,pitch:0});});
