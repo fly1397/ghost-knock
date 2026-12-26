@@ -1,3 +1,4 @@
+import {behaviorEvidence} from './visitor-performance.js';
 import {hasTech} from './research.js';
 export function inspectionCost(s,type){return hasTech(s,'instruments')&&['temperature','uv'].includes(type)?0:methods[type]?.cost??0;}
 import {species} from './anomalies.js';
@@ -17,7 +18,7 @@ export function inspectVisitor(s,type){
  if(v.checks.includes(type)||v.patience<=0||s.power<inspectionCost(s,type))return false;
  // Deterministic fallback for saves predating the evidence system.
  v.profile??=profile(v,()=>((v.id*37)%97)/97);
- const result=type==='look'?v.look:type==='talk'?v.answer+'；自称来自'+v.profile.origin:v.profile[type];
+ const result=type==='look'?v.look+'；'+behaviorEvidence(v):type==='talk'?v.answer+'；自称来自'+v.profile.origin:v.profile[type];
  s.power-=inspectionCost(s,type);v.patience--;v.checks.push(type);v.evidence.push({type,result});s.log.push(methods[type].label+'：'+result);return true;
 }
 export function publicEvidence(v){return (v.evidence??[]).map(({type,result})=>({label:methods[type]?.label??type,result}));}
