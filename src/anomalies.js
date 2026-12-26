@@ -1,3 +1,4 @@
+import {observe,hasTech} from './research.js';
 import {expose} from './pollution.js';
 export const species=['mimic','shadow','nightmare','mirror','parasite','whisper','glutton','guardian'];
 export const countermeasures={light:{label:'持续照明',resource:'power',cost:2},ward:{label:'封印房间',resource:'materials',cost:2},watch:{label:'夜间值守',resource:'food',cost:1}};
@@ -15,8 +16,8 @@ export function ecology(s){
  const type=p.profile?.subtype??'mimic',r=p.room,guard=s.protection?.[r]??{};
  const peers=residents.filter(q=>q.id!==p.id&&q.room===r&&q.kind==='human');
  const outside=r!==1;
- const note=t=>s.log.push('房间'+(r+1)+'：'+t);
- if(type==='guardian'){s.pollution[r]=Math.max(0,s.pollution[r]-12);if(outside&&guard.light){s.integrity=Math.min(100,s.integrity+8);note('灯下出现保护性的光晕。');}continue;}
+ const note=t=>{observe(s,type);s.log.push('房间'+(r+1)+'：'+t);};
+ if(type==='guardian'){s.pollution[r]=Math.max(0,s.pollution[r]-12);if(outside&&guard.light){s.integrity=Math.min(100,s.integrity+8+(hasTech(s,'coexist')?6:0));note('灯下出现保护性的光晕。');}continue;}
  s.pollution[r]+=guard.ward?3:10;
  if(guard.ward)continue;
  switch(type){
