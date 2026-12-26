@@ -17,3 +17,14 @@ test('inspection costs, duplicates and patience',()=>{const s=G.initial();G.knoc
 test('invalid or unaffordable checks do not consume patience',()=>{const s=G.initial();G.knock(s,()=>0);s.power=0;assert.equal(G.inspect(s,'temperature'),false);assert.equal(G.inspect(s,'constructor'),false);assert.equal(s.visitor.patience,5)});
 test('evidence survives save and reload',()=>{const s=G.initial();G.knock(s,()=>.6);G.inspect(s,'document');const restored=JSON.parse(JSON.stringify(s));assert.deepEqual(restored.visitor.evidence,s.visitor.evidence);assert.equal(G.inspect(restored,'document'),false);assert.ok(G.inspect(restored,'memory'))});
 test('normal humans can trigger false positives',()=>{const s=G.initial();G.knock(s,()=>0);assert.equal(s.visitor.kind,'human');assert.ok(G.inspect(s,'scan'));assert.match(s.visitor.evidence[0].result,/较强/)});
+
+import {ecology,species} from '../src/anomalies.js';
+function habitat(type,room=0){const s=G.initial();s.phase='night';s.people=[{id:1,kind:'ghost',room,pollution:20,profile:{subtype:type}},{id:2,kind:'human',room,pollution:0,energy:80,morale:75,health:100}];return s}
+test('all eight species are reachable',()=>{const found=new Set();for(let i=0;i<8;i++){let n=0;const v=G.generateVisitor(1,()=>n++===0?.6:(i+.5)/8);found.add(v.profile.subtype)}assert.deepEqual([...found],species)});
+test('nightmare and parasite affect different resident needs',()=>{const a=habitat('nightmare'),b=habitat('parasite');ecology(a);ecology(b);assert.equal(a.people[1].energy,55);assert.equal(b.people[1].health,92);assert.equal(b.people[1].pollution,18)});
+test('light counters shadow and expires',()=>{const s=habitat('shadow');assert.ok(G.protect(s,0,'light'));assert.equal(s.power,6);assert.equal(G.protect(s,0,'light'),false);ecology(s);assert.equal(s.power,6);assert.equal(s.pollution[0],10);ecology(s);assert.equal(s.power,5)});
+test('ward suppresses parasite but not all environmental pollution',()=>{const s=habitat('parasite');G.protect(s,0,'ward');ecology(s);assert.equal(s.people[1].pollution,0);assert.equal(s.pollution[0],3)});
+test('isolation contains glutton resource damage',()=>{const s=habitat('glutton',1);ecology(s);assert.equal(s.food,12);assert.equal(s.pollution[1],10)});
+test('guardian rewards light with protection',()=>{const s=habitat('guardian');s.integrity=70;s.pollution[0]=20;G.protect(s,0,'light');ecology(s);assert.equal(s.integrity,78);assert.equal(s.pollution[0],8)});
+test('whisper can disrupt work through morale',()=>{const s=habitat('whisper',3);s.people[1].job='厨师';s.people[1].morale=40;ecology(s);assert.equal(G.activity(s.people[1]),'求助')});
+test('night watch prevents glutton loss',()=>{const s=habitat('glutton');G.protect(s,0,'watch');ecology(s);assert.equal(s.food,11)});
