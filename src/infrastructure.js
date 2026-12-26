@@ -18,5 +18,9 @@ export function powerPriority(s,i){return s.infrastructure?.[i]?.priority??(i===
 export function cyclePriority(s,i){if(!playable(s)||!valid(s,i))return false;entry(s,i).priority=(powerPriority(s,i)+1)%3;return true;}
 export function powerOrder(s,people){return [...people].sort((a,b)=>powerPriority(s,b.room)-powerPriority(s,a.room)||a.room-b.room||a.id-b.id);}
 export function autoRepair(s,p){if(p.kind!=='human'||p.job!=='维修工')return false;for(const kind of localKinds)if(repairUtility(s,p.room,kind))return true;return false;}
-export function emergencyLight(s,i){return !localPowered(s,i)&&s.infrastructure?.[i]?.emergency===true;}
-export function installEmergency(s,i){if(!playable(s)||!valid(s,i)||s.materials<2||s.infrastructure?.[i]?.emergency)return false;s.materials-=2;entry(s,i).emergency=true;return true;}
+export function emergencyLight(s,i){return !localPowered(s,i)&&s.infrastructure?.[i]?.emergency===true&&batteryCharge(s,i)>0;}
+export function installEmergency(s,i){if(!playable(s)||!valid(s,i)||s.materials<2||s.infrastructure?.[i]?.emergency)return false;s.materials-=2;entry(s,i).emergency=true;entry(s,i).battery=3;return true;}
+
+export function batteryCharge(s,i){return s.infrastructure?.[i]?.emergency?(s.infrastructure[i].battery??3):0;}
+export function tickBatteries(s){for(let i=0;i<4+(s.extensions?.length??0);i++){if(!s.infrastructure?.[i]?.emergency)continue;const e=entry(s,i),charge=batteryCharge(s,i);if(!localPowered(s,i)){e.battery=Math.max(0,charge-1);if(charge===1)s.log.push('房间 '+(i+1)+' 应急电池耗尽。');}else if(charge<3&&s.power>=2){s.power--;e.battery=charge+1;}}}
+export function powerDemand(s,taskFor){const tasks=['种植','加工','研究'];const eligible=s.people.filter(p=>(p.kind==='human'||p.profile?.subtype==='guardian')&&!localFault(s,p.room,'power')&&tasks.includes(taskFor(p,s)));return {available:s.power,demand:eligible.length,shortfall:Math.max(0,eligible.length-s.power)};}
