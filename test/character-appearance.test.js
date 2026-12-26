@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {appearanceFor,attachProfession} from '../src/character-appearance.js';import {createHumanRig} from '../src/human-rig.js';
+test('appearance is deterministic and varies across IDs',()=>{assert.deepEqual(appearanceFor(7),appearanceFor(7));assert.notDeepEqual(appearanceFor(1),appearanceFor(5));});
+test('profession accessories attach to rig and release',()=>{const r=createHumanRig(),chest=r.scene.getObjectByName('chest'),n=chest.children.length;const a=attachProfession(r.scene,'doctor');try{assert.equal(chest.children.length,n+3);}finally{a.dispose();assert.equal(chest.children.length,n);r.dispose();}});
