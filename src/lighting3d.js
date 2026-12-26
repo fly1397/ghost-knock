@@ -6,3 +6,8 @@ export function roomLighting(s,room,i,t=0){const [color,intensity,distance]=ligh
 export function ambientLighting(s){return s.phase==='door'?{hemisphere:.25,key:.35,fog:.055}:s.phase==='night'?{hemisphere:.38,key:.45,fog:.04}:{hemisphere:.8,key:.85,fog:.025};}
 export function shadowBudget(quality){return quality==='high'?2:quality==='medium'?1:0;}
 export function shadowRooms(candidates,quality){return candidates.filter(x=>x.visible&&x.intensity>1).sort((a,b)=>a.distance-b.distance||a.room-b.room).slice(0,shadowBudget(quality)).map(x=>x.room);}
+
+export function blackoutPulse(s,i,t){if(s.protection?.[i]?.light||!localPowered(s,i))return 1;const severity=Math.max(100-s.integrity,s.pollution[i]??0);if(severity<65)return 1;const cycle=((t+i*1.73)%11+11)%11;return cycle>9.8&&cycle<10.25?.12:1;}
+export function fixtureState(s,room,i,t){const spec=roomLighting(s,room,i,t),pulse=blackoutPulse(s,i,t);return {...spec,intensity:spec.intensity*pulse,glow:spec.mode==='dark'?0:Math.min(1.5,spec.intensity*pulse/8)};}
+export function hazeDensity(s,i){return Math.min(.24,.025+(s.pollution[i]??0)*.0018);}
+export function dustPosition(i,j,t){return [Math.sin(j*2.39+i+t*.13)*1.8, .3+((j*.618+t*.08)%1)*1.8,Math.cos(j*1.73+i+t*.11)*1.4];}
