@@ -1,0 +1,5 @@
+import {mkdir,writeFile} from 'node:fs/promises';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {createHumanRig} from '../src/human-rig.js';
+globalThis.FileReader??=class{readAsArrayBuffer(blob){blob.arrayBuffer().then(v=>{this.result=v;this.onloadend?.();});}readAsDataURL(blob){blob.arrayBuffer().then(v=>{this.result='data:'+blob.type+';base64,'+Buffer.from(v).toString('base64');this.onloadend?.();});}};
+const rig=createHumanRig();try{const binary=await new GLTFExporter().parseAsync(rig.scene,{binary:true,animations:rig.animations});await mkdir('public/models',{recursive:true});await writeFile('public/models/survivor-rig.glb',Buffer.from(binary));console.log('GLB bytes',binary.byteLength);}finally{rig.dispose();}
