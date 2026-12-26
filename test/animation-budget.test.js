@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createAnimationBudget} from '../src/animation-budget.js';
+test('medium sampling reduces updates while retaining elapsed time',()=>{const b=createAnimationBudget(0);let sum=0,calls=0;for(let i=0;i<120;i++){const n=b.step(1/60,1,'walk','low');sum+=n;if(n>0)calls++;}assert.ok(calls<40);assert.ok(Math.abs(sum-2)<.1);assert.equal(b.step(.1,2,'walk'),0);assert.equal(b.step(.01,1,'idle'),.01);});
