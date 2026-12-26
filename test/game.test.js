@@ -42,3 +42,10 @@ test('investigation and intervention persist across reload',()=>{const s=habitat
 test('public incident view hides subject and hidden key',()=>{const s=habitat('glutton');startChain(s,'theft',s.people[0]);const c=publicChains(s)[0];assert.equal(c.subject,undefined);assert.equal(c.key,undefined);assert.equal(c.action,null)});
 test('departed resident closes incident without charging resources',()=>{const s=habitat('parasite');startChain(s,'parasite',s.people[1]);G.expel(s,2);tickChains(s,()=>1);assert.equal(s.chains[0].status,'abandoned');assert.equal(s.materials,8)});
 test('nightly trigger uses existing contamination and limits concurrent chains',()=>{const s=habitat('nightmare');ecology(s);tickChains(s,()=>0);assert.equal(s.chains[0].key,'dreams');tickChains(s,()=>0);assert.equal(s.chains.length,1)});
+
+import {socialNight,publicReports} from '../src/social.js';
+test('friendly roommates form bonds and expulsion harms trust',()=>{const s=habitat('guardian');s.people.forEach(p=>{p.personality='热情';p.name='居民'+p.id});socialNight(s,()=>1);socialNight(s,()=>1);assert.equal(s.people[1].bonds[1],70);G.expel(s,1);assert.equal(s.people[0].trust,48);assert.equal(s.people[0].bonds[1],undefined)});
+test('reassurance costs food once daily and restores trust',()=>{const s=habitat('shadow');assert.ok(G.reassure(s,2));assert.equal(s.food,11);assert.equal(s.people[1].trust,72);assert.equal(G.reassure(s,2),false)});
+test('low trust blocks productive work',()=>{assert.equal(G.activity({room:3,job:'厨师',trust:10}),'拒绝工作')});
+test('false testimony can be investigated without revealing hidden truth',()=>{const s=habitat('guardian');s.people[0].personality='多疑';socialNight(s,()=>0);assert.equal(publicReports(s).length,1);assert.equal(publicReports(s)[0].reliable,undefined);assert.ok(G.investigateReport(s,1));assert.match(publicReports(s)[0].finding,/未找到/);assert.equal(G.investigateReport(s,1),false)});
+test('disloyal human can leave voluntarily',()=>{const s=habitat('shadow');Object.assign(s.people[1],{trust:5,loyalty:5});socialNight(s,()=>1);assert.equal(s.people.some(p=>p.id===2),false)});
