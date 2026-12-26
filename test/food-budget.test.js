@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import * as G from '../src/game.js';
+test('food budget distinguishes difficulty and empty shelter costs',()=>{for(const [difficulty,supply,consumption] of [['normal',4,5],['hard',3,5],['nightmare',2,6]]){const s=G.initial();s.difficulty=difficulty;const f=G.foodForecast(s);assert.equal(f.supply,supply);assert.equal(f.consumption,consumption);G.knock(s,()=>.1);G.decide(s,null);G.endDay(s,()=>.99);assert.equal(s.food,f.baseline);}});
+test('planned production does not disclose hidden identity',()=>{const s=G.initial();G.knock(s,()=>.1);G.decide(s,3);const f=G.foodForecast(s);s.people[0].kind='ghost';assert.deepEqual(G.foodForecast(s),f);assert.ok(f.potential>0);});
