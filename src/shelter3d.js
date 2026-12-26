@@ -18,7 +18,7 @@ export function roomParts(room,index,polluted=false){
  const bed=(x,z,medical=false)=>{add(x,.24,z,.9,.32,1.65,steel);add(x,.47,z,.86,.18,1.6,medical?0xb1c6bc:0x817966);add(x,.61,z-.52,.7,.13,.35,0xd1c9b6);add(x,.65,z-.82,.94,.7,.08,steel);};
  const crate=(x,y,z)=>{add(x,y,z,.42,.36,.42,wood);add(x,y,z+.22,.36,.08,.025,steel);};
  switch(type){
- case 'bedroom':case 'dorm':bed(-1.25,-.45);bed(1.15,-.45);if(level>1)bed(0,-.45);shelf(1.55,-1.38);break;
+ case 'bedroom':case 'dorm':bed(-1.25,-.45);bed(1.15,-.45);if(level>1)bed(0,-.45);shelf(1.55,-1.38);if(type==='dorm'){add(-1.25,1.18,-.45,.9,.18,1.65,steel);add(-1.25,1.34,-.45,.86,.16,1.6,0x817966);for(const x of [-1.65,-.85])add(x,.8,.32,.07,1.6,.07,steel);}break;
  case 'isolation':bed(.8,-.55);for(let i=0;i<9;i++)add(-2+i*.5,1,1.48,.06,2,.06,steel);add(0,1.95,1.48,4.2,.12,.1,steel);break;
  case 'medical':bed(-.95,-.45,true);table(1.25,-.95,1.2);add(1.25,1.2,-.95,.38,.38,.18,dark);add(1.25,1.2,-.84,.29,.24,.025,0x70aa95);break;
  case 'kitchen':table(0,-1.1,3.3);for(let i=0;i<4;i++)add(-1.1+i*.45,1.02,-1.1,.32,.07,.32,dark);add(1.5,1.35,-1.15,.65,.8,.6,steel);break;
