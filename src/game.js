@@ -46,7 +46,7 @@ export function endDay(s,rng=s.rngState===undefined?Math.random:seeded(s)){if(s.
 const snapshot=s.pollution.map(x=>Math.min(100,x));
 const links=linksFor(s);
 s.pollution=snapshot.map((value,i)=>Math.min(100,Math.max(0,value-2)+links.reduce((sum,[a,b])=>sum+(a===i?Math.floor(snapshot[b]/(hasTech(s,'containment')?20:10)):b===i?Math.floor(snapshot[a]/(hasTech(s,'containment')?20:10)):0),0)));for(const p of s.people){expose(s,p,'environment',Math.floor(s.pollution[p.room]/5),'房间暴露');progress(s,p);if(p.pollution===100&&p.room!==1&&p.profile?.subtype!=='guardian'){s.integrity-=12;s.log.push(p.name+' 发生异变！')}runResident(s,p)}
-tickChains(s,rng);resolveEvent(s,rng);for(const p of [...s.people])if((p.health??100)<=0){departure(s,p);s.people=s.people.filter(q=>q.id!==p.id);s.log.push(p.name+' 未能撑过这一夜。');}socialNight(s,rng);s.food+=1;s.food-=1+s.people.length+(s.difficulty==='nightmare'?1:0);if(s.people.length===0)s.food-=1;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';finalize(s);return}if(s.day===15){s.phase='won';finalize(s);return}s.day++;s.phase='day';tickWorld(s);if(s.integrity<=0){s.phase='lost';finalize(s);return;}tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
+tickChains(s,rng);resolveEvent(s,rng);for(const p of [...s.people])if((p.health??100)<=0){departure(s,p);s.people=s.people.filter(q=>q.id!==p.id);s.log.push(p.name+' 未能撑过这一夜。');}socialNight(s,rng);s.food+=2;s.food-=1+s.people.length+(s.difficulty==='nightmare'?1:0);if(s.people.length===0)s.food-=2;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';finalize(s);return}if(s.day===15){s.phase='won';finalize(s);return}s.day++;s.phase='day';tickWorld(s);if(s.integrity<=0){s.phase='lost';finalize(s);return;}tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
 
 export function activity(p,s){
  if((p.health??100)<=0)return '无法行动';
@@ -56,7 +56,7 @@ export function activity(p,s){
  if((p.trust??60)<25||(p.loyalty??60)<25)return '拒绝工作';
  if((p.energy??80)<35)return '休息';
  if(s&&facilityTask(s,p))return facilityTask(s,p);
- if(p.job==='厨师'&&p.room===3)return '烹饪';
+ if(p.room===3)return '烹饪';
  if(p.job==='维修工')return '维修';
  if(p.job==='医生'&&p.room===2)return '医疗';
  return '休息';
@@ -68,7 +68,7 @@ function runResident(s,p){
  else if(task==='休息'||task==='隔离观察')p.energy=Math.min(100,p.energy+25);
  else if(task==='拒绝工作'){p.energy=Math.min(100,p.energy+10);}
  else if(task==='求助'){p.health=Math.max(0,p.health-8);p.morale=Math.max(0,p.morale-5);}
- else {p.energy=Math.max(0,p.energy-20);if(p.kind==='human'||p.profile?.subtype==='guardian'){facilityWork(s,p,task);if(task==='烹饪')s.food+=3;if(task==='维修')s.materials++;if(task==='医疗'){const target=s.people.find(q=>q.room===2&&((normalize(q).contamination.body??0)+(q.contamination.environment??0)>=20));if(target&&s.medicine>0){s.medicine--;reduce(target,['body','environment'],15);}}}}
+ else {p.energy=Math.max(0,p.energy-20);if(p.kind==='human'||p.profile?.subtype==='guardian'){facilityWork(s,p,task);if(task==='烹饪')s.food+=p.job==='厨师'?5:3;if(task==='维修')s.materials++;if(task==='医疗'){const target=s.people.find(q=>q.room===2&&((normalize(q).contamination.body??0)+(q.contamination.environment??0)>=20));if(target&&s.medicine>0){s.medicine--;reduce(target,['body','environment'],15);}}}}
 }
 export function resolveEvent(s,rng=Math.random){
  if(!s.people.length||rng()>=.25)return;
