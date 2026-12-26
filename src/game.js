@@ -1,3 +1,4 @@
+import {profile,inspectVisitor} from './identity.js';
 export const rooms=[{name:'卧室',capacity:3},{name:'隔离室',capacity:2},{name:'医疗室',capacity:2},{name:'厨房',capacity:3}];
 const names=['林舟','阿禾','周远','沈默','陈安','苏晴','许宁','顾川'];
 const jobs=['医生','普通人','维修工','厨师'];
@@ -9,11 +10,11 @@ export function generateVisitor(id,rng=Math.random){
  const suspicious=rng()<(kind==='human'?.25:.75);
  const look=pick(suspicious?['目光游移','手臂有灰色纹路','反复打量门锁']:['衣服沾满泥水','手提旧背包','神情疲惫'],rng);
  const answer=pick(rng()<(kind==='ghost'?.7:.2)?['对来路的描述前后矛盾','记不清昨晚发生了什么']:['描述附近废弃街区','请求食物与住处','愿意协助庇护所工作'],rng);
- return {id,name,job,kind,personality,pollution,look,answer,checks:[]};
+ const v={id,name,job,kind,personality,pollution,look,answer,checks:[],evidence:[],patience:5};v.profile=profile(v,rng);return v;
 }
 export function initial(){return {day:1,food:12,power:8,medicine:5,materials:8,integrity:100,people:[],pollution:[0,0,0,0],visitor:null,phase:'day',log:['第1天：庇护所启动。'],nextId:1}}
 export function knock(s,rng=Math.random){if(s.phase!=='day')return;s.visitor=generateVisitor(s.nextId++,rng);s.phase='door';s.log.push('门外传来敲门声。')}
-export function inspect(s,type){const v=s.visitor;if(!v||v.checks.includes(type))return;if(type==='scan'&&s.power<1)return;if(type==='scan')s.power--;v.checks.push(type);s.log.push(type==='scan'?'检测：'+(v.pollution>=40?'污染反应较强':'未发现明显污染'):type==='talk'?v.answer:v.look)}
+export function inspect(s,type){return inspectVisitor(s,type)}
 export function decide(s,room){const v=s.visitor;if(!v)return false;if(room!==null){if(!rooms[room]||s.people.filter(p=>p.room===room).length>=rooms[room].capacity)return false;s.people.push({...v,room,health:100,morale:75,energy:80});if(v.kind==='human'&&v.job==='医生')s.medicine+=2;if(v.kind==='human'&&v.job==='维修工')s.materials+=2;s.log.push(v.name+' 入住 '+rooms[room].name)}else s.log.push('拒绝了 '+v.name);s.visitor=null;s.phase='night';return true}
 export function move(s,id,room){const p=s.people.find(p=>p.id===id);if(!p||!rooms[room]||s.people.filter(x=>x.room===room).length>=rooms[room].capacity)return false;p.room=room;return true}
 export function cure(s,id){const p=s.people.find(p=>p.id===id);if(!p||s.medicine<1||p.room!==1&&p.room!==2)return false;s.medicine--;p.pollution=Math.max(0,p.pollution-30);s.log.push(p.name+' 接受净化治疗。');return true}
