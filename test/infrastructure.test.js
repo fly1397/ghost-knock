@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../src/game.js';
-import {damageUtility,activeVentLinks,sabotageUtility,tickAir,powerOrder,autoRepair,tickBatteries,powerDemand} from '../src/infrastructure.js';
+import {damageUtility,activeVentLinks,sabotageUtility,tickAir,powerOrder,autoRepair,tickBatteries,powerDemand,tickWater} from '../src/infrastructure.js';
 import {roomLightFactor,utilityStatus} from '../src/utilities3d.js';
 test('local outage is isolated and repair costs materials once',()=>{const s=G.initial();assert.equal(G.localPowered(s,0),true);assert.ok(damageUtility(s,0,'power'));assert.equal(roomLightFactor(s,0),.08);assert.equal(roomLightFactor(s,2),1);assert.equal(utilityStatus(s,'power',0),'offline');assert.ok(G.repairUtility(s,0,'power'));assert.equal(s.materials,6);assert.equal(G.repairUtility(s,0,'power'),false);assert.equal(roomLightFactor(s,0),1);});
 test('vent closure blocks both directions and survives save reload',()=>{let s=G.initial();assert.ok(G.toggleVent(s,2));s=JSON.parse(JSON.stringify(s));assert.deepEqual(activeVentLinks(s,[[0,2],[2,3]]),[]);assert.ok(G.toggleVent(s,2));assert.equal(activeVentLinks(s,[[0,2],[2,3]]).length,2);assert.ok(sabotageUtility(s,2));assert.ok(sabotageUtility(s,2));assert.equal(G.toggleVent(s,2),false);assert.ok(G.repairUtility(s,2,'vent'));assert.equal(G.ventClosed(s,2),false);});
@@ -14,3 +14,5 @@ test('emergency lamp and technician repair use materials',()=>{const s=G.initial
 
 test('battery drains over three outage nights and recharges with surplus power',()=>{const s=G.initial();G.installEmergency(s,0);damageUtility(s,0,'power');for(let i=0;i<3;i++)tickBatteries(s);assert.equal(G.batteryCharge(s,0),0);assert.equal(roomLightFactor(s,0),.08);G.repairUtility(s,0,'power');s.power=2;tickBatteries(s);assert.equal(G.batteryCharge(s,0),1);assert.equal(s.power,1);tickBatteries(s);assert.equal(G.batteryCharge(s,0),1);});
 test('production demand excludes damaged rooms and nonproductive tasks',()=>{const s=G.initial();s.power=1;s.people=[{kind:'human',room:0},{kind:'human',room:2},{kind:'hostile',room:3}];assert.deepEqual(powerDemand(s,()=> '研究'),{available:1,demand:2,shortfall:1});damageUtility(s,2,'power');assert.equal(powerDemand(s,()=> '研究').shortfall,0);});
+
+test('water fault causes nightly wear until repaired and persists in saves',()=>{let s=G.initial();assert.ok(damageUtility(s,3,'water'));s=JSON.parse(JSON.stringify(s));tickWater(s);assert.equal(s.integrity,99);assert.ok(G.repairUtility(s,3,'water'));tickWater(s);assert.equal(s.integrity,99);assert.equal(s.materials,6);});
