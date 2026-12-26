@@ -20,3 +20,8 @@ Three.js、TypeScript、React、Vite、Zustand、GLTF/GLB与程序化建模、�
 src/engine, scenes, characters, systems/{visitor,identity,shelter,pollution,purification,resources,events,time}, ai, ui, data, store；public/{models,textures,audio}；tests；docs；.github/workflows。
 ## 验收原则
 核心规则与渲染解耦；验证收留、污染传播、净化、驱逐、资源结算及存档恢复；隐藏身份不得直接暴露在普通玩家界面；随机事件可用固定种子复现。每个版本记录实现范围与测试结果。以上为开发目标，不代表已经实现。
+
+## V0.2 细分路线
+- V0.2.1 渲染与资产基础：CI #117通过，浏览器/移动端、压缩纹理及蒙皮验收未关闭。
+- V0.2.2 模块化庇护所：十二类房间套件已提交；下一步PBR材质、建筑连接、状态视觉、选中反馈及实测。
+- V0.2.3 门前第一人称；V0.2.4 蒙皮人物；V0.2.5 模块化外观；V0.2.6 NPC导航；V0.2.7 室内巡查；V0.2.8 表情线索；V0.2.9 污染特效；V0.2.10 天气光照；V0.2.11 空间音频；V0.2.12 性能；V0.2.13 综合验收。
