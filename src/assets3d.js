@@ -10,6 +10,7 @@ export function createAssets(loader=new GLTFLoader(),{renderer,transcoderPath}={
  function releaseModel(gltf){const resources=new Set();gltf.scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);for(const m of [].concat(o.material??[])){resources.add(m);for(const v of Object.values(m))if(v?.isTexture)resources.add(v);}});for(const x of resources)x.dispose();}
  return {
  box:(w,h,d)=>cached(geometries,JSON.stringify([w,h,d]),()=>new T.BoxGeometry(w,h,d)),
+ cylinder:(r,h,n=12)=>cached(geometries,'cylinder:'+JSON.stringify([r,h,n]),()=>new T.CylinderGeometry(r,r,h,n)),
  sphere:(r,w,h)=>cached(geometries,'sphere:'+JSON.stringify([r,w,h]),()=>new T.SphereGeometry(r,w,h)),
  material:(color)=>cached(materials,color,()=>new T.MeshStandardMaterial({color,roughness:.85})),
  async model(url){if(disposed)throw Error('asset cache disposed');if(!models.has(url)){const pending=loader.loadAsync(url).then(g=>{if(disposed){releaseModel(g);throw Error('asset cache disposed');}return g;}).catch(e=>{models.delete(url);throw e;});models.set(url,pending);}const g=await models.get(url);if(disposed)throw Error('asset cache disposed');return {scene:clone(g.scene),animations:g.animations};},
