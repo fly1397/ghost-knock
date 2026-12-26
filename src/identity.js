@@ -1,12 +1,13 @@
+import {species} from './anomalies.js';
 export const methods={
  look:{label:'外貌观察',cost:0},talk:{label:'来路询问',cost:0},document:{label:'证件核验',cost:0},memory:{label:'记忆复核',cost:0},temperature:{label:'体温检测',cost:1},uv:{label:'紫外线检测',cost:1},scan:{label:'污染检测',cost:1}
 };
 export function profile(v,rng=Math.random){
  const ghost=v.kind==='ghost',hostile=v.kind==='hostile';
- const subtype=ghost?(rng()<.5?'mimic':'shadow'):hostile?'saboteur':v.pollution>=40?'contaminated':rng()<.3?'special':'survivor';
+ const subtype=ghost?species[Math.min(7,Math.floor(rng()*8))]:hostile?'saboteur':v.pollution>=40?'contaminated':rng()<.3?'special':'survivor';
  const anomaly=(prob)=>rng()<prob;
  const origin=['北区车站','废弃医院','河边仓库'][Math.min(2,Math.floor(rng()*3))];
- return {subtype,origin,document:anomaly(hostile?.65:ghost?.5:.18)?'证件缺失或照片模糊':'姓名与证件相符，但无法核实签发机构',memory:anomaly(ghost?.72:v.pollution>=40?.45:.12)?'复述路线时出现矛盾':'两次路线描述基本一致',temperature:anomaly(ghost?.65:v.pollution>=40?.35:.12)?'体温偏低，亦可能由寒冷导致':'体温处于常见范围',uv:anomaly(subtype==='shadow'?.8:ghost?.45:v.pollution>=40?.35:.1)?'皮肤或影子出现异常反应':'未观察到明显异常',scan:anomaly(v.pollution>=40?.82:.16)?'检测到较强污染反应':'未检测到明显污染反应'};
+ return {subtype,origin,document:anomaly(hostile?.65:ghost?.5:.18)?'证件缺失或照片模糊':'姓名与证件相符，但无法核实签发机构',memory:anomaly(subtype==='mimic'?.85:ghost?.55:v.pollution>=40?.45:.12)?'复述路线时出现矛盾':'两次路线描述基本一致',temperature:anomaly(subtype==='guardian'?.15:ghost?.65:v.pollution>=40?.35:.12)?'体温偏低，亦可能由寒冷导致':'体温处于常见范围',uv:anomaly(['shadow','mirror'].includes(subtype)?.8:ghost?.45:v.pollution>=40?.35:.1)?'皮肤或影子出现异常反应':'未观察到明显异常',scan:anomaly(v.pollution>=40?.82:.16)?'检测到较强污染反应':'未检测到明显污染反应'};
 }
 export function inspectVisitor(s,type){
  const v=s.visitor;if(s.phase!=='door'||!v||!Object.hasOwn(methods,type))return false;
