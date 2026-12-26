@@ -1,0 +1,3 @@
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {createHumanRig} from './human-rig.js';
+export function createRigPool(){const entries=new Map();return {acquire({detail='medium',variant=0}={}){const n=Math.abs(Math.trunc(variant))%4,key=detail+':'+n;let entry=entries.get(key);if(!entry){entry={rig:createHumanRig({detail,variant:n}),refs:0};entries.set(key,entry);}const scene=clone(entry.rig.scene);entry.refs++;let released=false;return {scene,animations:entry.rig.animations,dispose(){if(released)return;released=true;scene.removeFromParent();scene.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose();});if(--entry.refs===0){entry.rig.dispose();entries.delete(key);}}};},get size(){return entries.size;}};}
