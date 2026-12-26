@@ -1,3 +1,5 @@
+import {hasTech} from './research.js';
+export function inspectionCost(s,type){return hasTech(s,'instruments')&&['temperature','uv'].includes(type)?0:methods[type]?.cost??0;}
 import {species} from './anomalies.js';
 export const methods={
  look:{label:'外貌观察',cost:0},talk:{label:'来路询问',cost:0},document:{label:'证件核验',cost:0},memory:{label:'记忆复核',cost:0},temperature:{label:'体温检测',cost:1},uv:{label:'紫外线检测',cost:1},scan:{label:'污染检测',cost:1}
@@ -12,10 +14,10 @@ export function profile(v,rng=Math.random){
 export function inspectVisitor(s,type){
  const v=s.visitor;if(s.phase!=='door'||!v||!Object.hasOwn(methods,type))return false;
  v.checks??=[];v.evidence??=[];v.patience??=5;
- if(v.checks.includes(type)||v.patience<=0||s.power<methods[type].cost)return false;
+ if(v.checks.includes(type)||v.patience<=0||s.power<inspectionCost(s,type))return false;
  // Deterministic fallback for saves predating the evidence system.
  v.profile??=profile(v,()=>((v.id*37)%97)/97);
  const result=type==='look'?v.look:type==='talk'?v.answer+'；自称来自'+v.profile.origin:v.profile[type];
- s.power-=methods[type].cost;v.patience--;v.checks.push(type);v.evidence.push({type,result});s.log.push(methods[type].label+'：'+result);return true;
+ s.power-=inspectionCost(s,type);v.patience--;v.checks.push(type);v.evidence.push({type,result});s.log.push(methods[type].label+'：'+result);return true;
 }
 export function publicEvidence(v){return (v.evidence??[]).map(({type,result})=>({label:methods[type]?.label??type,result}));}
