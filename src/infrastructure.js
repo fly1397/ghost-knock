@@ -11,3 +11,12 @@ export function toggleVent(s,i){if(!playable(s)||!valid(s,i)||localFault(s,i,'ve
 export function activeVentLinks(s,links){return links.filter(([a,b])=>!ventClosed(s,a)&&!ventClosed(s,b));}
 export function localPowered(s,i){return s.power>0&&!localFault(s,i,'power');}
 export function sabotageUtility(s,i){if(damageUtility(s,i,'power')){s.log.push('房间 '+(i+1)+' 配电箱发生故障。');return true;}if(damageUtility(s,i,'vent')){s.log.push('房间 '+(i+1)+' 通风设备损坏。');return true;}return false;}
+
+export function airQuality(s,i){return s.infrastructure?.[i]?.air??100;}
+export function tickAir(s){for(let i=0;i<4+(s.extensions?.length??0);i++){const residents=s.people.filter(p=>p.room===i&&(p.health??100)>0);const old=airQuality(s,i);const next=Math.max(0,Math.min(100,old+(ventClosed(s,i)?-12*residents.length:25)));if(next!==old)entry(s,i).air=next;if(next<60){for(const p of residents){p.morale=Math.max(0,(p.morale??75)-5);if(next<30)p.health=Math.max(0,(p.health??100)-5);}if(residents.length)s.log.push('房间 '+(i+1)+' 空气质量下降。');}}}
+export function powerPriority(s,i){return s.infrastructure?.[i]?.priority??(i===2?2:1);}
+export function cyclePriority(s,i){if(!playable(s)||!valid(s,i))return false;entry(s,i).priority=(powerPriority(s,i)+1)%3;return true;}
+export function powerOrder(s,people){return [...people].sort((a,b)=>powerPriority(s,b.room)-powerPriority(s,a.room)||a.room-b.room||a.id-b.id);}
+export function autoRepair(s,p){if(p.kind!=='human'||p.job!=='维修工')return false;for(const kind of localKinds)if(repairUtility(s,p.room,kind))return true;return false;}
+export function emergencyLight(s,i){return !localPowered(s,i)&&s.infrastructure?.[i]?.emergency===true;}
+export function installEmergency(s,i){if(!playable(s)||!valid(s,i)||s.materials<2||s.infrastructure?.[i]?.emergency)return false;s.materials-=2;entry(s,i).emergency=true;return true;}
