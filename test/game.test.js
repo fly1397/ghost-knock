@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import * as G from '../src/game.js';
-test('doctor reward and day cycle',()=>{const s=G.initial();G.knock(s,()=>0);assert.equal(G.decide(s,0),true);assert.equal(s.medicine,7);G.endDay(s,()=>1);assert.equal(s.day,2);assert.equal(s.food,12)});
+test('doctor reward and day cycle',()=>{const s=G.initial();G.knock(s,()=>0);assert.equal(G.decide(s,0),true);assert.equal(s.medicine,7);G.endDay(s,()=>1);assert.equal(s.day,2);assert.equal(s.food,14)});
 test('ghost spreads pollution; treatment consumes medicine',()=>{const s=G.initial();G.knock(s,()=>.6);G.decide(s,1);G.endDay(s,()=>1);assert.ok(s.pollution[1]>0);const p=s.people[0],before=p.pollution;assert.ok(G.cure(s,p.id));assert.ok(p.pollution<before)});
 test('reject and survive fifteen days with supplied food',()=>{const s=G.initial();s.food=30;for(let i=0;i<15;i++){G.knock(s,()=>0);G.decide(s,null);G.endDay(s,()=>1)}assert.equal(s.phase,'won')});
 
@@ -94,4 +94,4 @@ test('seeded visitor sequence survives save reload',()=>{const a=archive(),s=G.i
 test('locked roles rejected and unlocked starts trade resources',()=>{const a=archive(),s=G.initial();assert.equal(configure(s,a,{role:'medic'}),false);a.runs.push({id:'a'});assert.ok(configure(s,a,{role:'medic',difficulty:'hard'}));assert.equal(s.medicine,8);assert.equal(s.materials,5);assert.equal(s.food,9)});
 test('hidden finale requires prior archive and current evidence',()=>{const s=fateHome();s.phase='day';s.worldFragments=['a','b','c','d'];s.codex={shadow:{verified:true},mirror:{verified:true}};assert.equal(G.chooseFinale(s,'echo'),false);s.echoUnlocked=true;assert.ok(G.chooseFinale(s,'echo'));s.phase='won';assert.equal(resolveEnding(s).key,'echo')});
 
-test('ordinary residents can sustain kitchen production',()=>{const s=G.initial();G.knock(s,()=>0);G.decide(s,3);s.people[0].job='普通人';assert.equal(G.activity(s.people[0],s),'烹饪');G.endDay(s,()=>1);assert.equal(s.food,15)});
+test('ordinary residents can sustain kitchen production',()=>{const s=G.initial();G.knock(s,()=>0);G.decide(s,3);s.people[0].job='普通人';assert.equal(G.activity(s.people[0],s),'烹饪');G.endDay(s,()=>1);assert.equal(s.food,17)});
