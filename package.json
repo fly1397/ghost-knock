@@ -6,7 +6,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "test": "node --test",
-    "balance": "node scripts/balance.js"
+    "balance": "node scripts/balance.js",
+    "export:human": "node scripts/export-human.mjs"
   },
   "dependencies": {
     "three": "^0.180.0"
