@@ -1,3 +1,5 @@
+import {tickWorld,respond,worldView} from './world.js';
+export {respond,worldView};
 import {dispatch,tickExpeditions,openReturn,finishReturn,publicExpeditions,regionView,eligible} from './exploration.js';
 export {dispatch,openReturn,publicExpeditions,regionView,eligible};
 import {hasTech,unlock,verify,publicCodex,techs} from './research.js';
@@ -41,7 +43,7 @@ export function endDay(s,rng=Math.random){if(s.phase!=='night')return;ecology(s)
 const snapshot=s.pollution.map(x=>Math.min(100,x));
 const links=linksFor(s);
 s.pollution=snapshot.map((value,i)=>Math.min(100,Math.max(0,value-2)+links.reduce((sum,[a,b])=>sum+(a===i?Math.floor(snapshot[b]/(hasTech(s,'containment')?20:10)):b===i?Math.floor(snapshot[a]/(hasTech(s,'containment')?20:10)):0),0)));for(const p of s.people){expose(s,p,'environment',Math.floor(s.pollution[p.room]/5),'房间暴露');progress(s,p);if(p.pollution===100&&p.room!==1&&p.profile?.subtype!=='guardian'){s.integrity-=12;s.log.push(p.name+' 发生异变！')}runResident(s,p)}
-tickChains(s,rng);resolveEvent(s,rng);socialNight(s,rng);s.food+=1;s.food-=1+s.people.length;if(s.people.length===0)s.food-=1;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';return}if(s.day===15){s.phase='won';return}s.day++;s.phase='day';tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
+tickChains(s,rng);resolveEvent(s,rng);socialNight(s,rng);s.food+=1;s.food-=1+s.people.length;if(s.people.length===0)s.food-=1;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';return}if(s.day===15){s.phase='won';return}s.day++;s.phase='day';tickWorld(s);if(s.integrity<=0){s.phase='lost';return;}tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
 
 export function activity(p,s){
  if(p.room===1)return '隔离观察';
