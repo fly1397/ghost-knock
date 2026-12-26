@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {surfacePixels,surfaces,surfaceFor,createSurfaceLibrary} from '../src/materials3d.js';
+test('surface maps are deterministic and contain variation',()=>{for(const kind of Object.keys(surfaces)){const a=surfacePixels(kind,16);assert.deepEqual(a,surfacePixels(kind,16));assert.equal(a.color.length,1024);assert.equal(a.height[3],255);if(kind!=='screen')assert.ok(new Set(a.height).size>2);}});
+test('material profiles and quality tiers share maps without sharing tint',()=>{const lib=createSurfaceLibrary();const a=lib.material(0x777975,'concrete'),b=lib.material(0x444444,'concrete');assert.notEqual(a,b);assert.equal(a.map,b.map);assert.equal(a.map.colorSpace,T.SRGBColorSpace);assert.equal(a.bumpMap.colorSpace,T.NoColorSpace);assert.equal(lib.material(0x777975,'concrete'),a);assert.equal(lib.material(0x777975,'concrete','low').map,null);assert.equal(lib.material(0x777975,'concrete','high').map.image.width,256);assert.equal(surfaceFor(0,'floor'),'floor');let disposed=0;a.map.addEventListener('dispose',()=>disposed++);lib.dispose();lib.dispose();assert.equal(disposed,1);assert.throws(()=>lib.material(0,'steel'));});
