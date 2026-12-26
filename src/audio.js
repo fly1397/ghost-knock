@@ -1,0 +1,4 @@
+let ctx,enabled=false;
+export function toggleAudio(){enabled=!enabled;if(enabled){ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});}return enabled;}
+function tone(freq,start,duration,volume){const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,start);o.frequency.exponentialRampToValueAtTime(freq*.55,start+duration);g.gain.setValueAtTime(volume,start);g.gain.exponentialRampToValueAtTime(.001,start+duration);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+duration);}
+export function sound(type){if(!enabled||!ctx||ctx.state!=='running')return;const t=ctx.currentTime;if(type==='knock'){[0,.22,.53].forEach(d=>tone(95,t+d,.13,.18));}else if(type==='scan'){tone(650,t,.25,.06);}else if(type==='night'){tone(48,t,1.5,.08);}else if(type==='door'){tone(125,t,.45,.08);}}
