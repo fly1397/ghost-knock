@@ -1,3 +1,5 @@
+import {record,finalize,chooseFinale,finaleOptions} from './endings.js';
+export {finalize,chooseFinale,finaleOptions};
 import {tickWorld,respond,worldView} from './world.js';
 export {respond,worldView};
 import {dispatch,tickExpeditions,openReturn,finishReturn,publicExpeditions,regionView,eligible} from './exploration.js';
@@ -32,10 +34,10 @@ export function generateVisitor(id,rng=Math.random){
 export function initial(){return {day:1,food:12,power:8,medicine:5,materials:8,integrity:100,people:[],pollution:[0,0,0,0],visitor:null,phase:'day',log:['第1天：庇护所启动。'],nextId:1}}
 export function knock(s,rng=Math.random){if(s.phase!=='day'||(s.expeditions??[]).some(e=>e.status==='ready'))return;s.visitor=generateVisitor(s.nextId++,rng);if(hasTech(s,'interview'))s.visitor.patience++;s.phase='door';s.log.push('门外传来敲门声。')}
 export function inspect(s,type){return inspectVisitor(s,type)}
-export function decide(s,room){const v=s.visitor;if(!v||s.phase!=='door')return false;if(s.returnId!==undefined){if(room!==null&&(!roomList(s)[room]||s.people.filter(p=>p.room===room).length>=roomList(s)[room].capacity))return false;return finishReturn(s,room);}if(room!==null){if(!roomList(s)[room]||s.people.filter(p=>p.room===room).length>=roomList(s)[room].capacity)return false;s.people.push(social(normalize({...v,room,health:100,morale:75,energy:80})));if(v.kind==='human'&&v.job==='医生')s.medicine+=2;if(v.kind==='human'&&v.job==='维修工')s.materials+=2;s.log.push(v.name+' 入住 '+roomList(s)[room].name)}else s.log.push('拒绝了 '+v.name);s.visitor=null;s.phase='night';return true}
+export function decide(s,room){const v=s.visitor;if(!v||s.phase!=='door')return false;if(s.returnId!==undefined){if(room!==null&&(!roomList(s)[room]||s.people.filter(p=>p.room===room).length>=roomList(s)[room].capacity))return false;return finishReturn(s,room);}if(room!==null){if(!roomList(s)[room]||s.people.filter(p=>p.room===room).length>=roomList(s)[room].capacity)return false;record(s,'admitted');s.people.push(social(normalize({...v,room,health:100,morale:75,energy:80})));if(v.kind==='human'&&v.job==='医生')s.medicine+=2;if(v.kind==='human'&&v.job==='维修工')s.materials+=2;s.log.push(v.name+' 入住 '+roomList(s)[room].name)}else {record(s,'rejected');s.log.push('拒绝了 '+v.name);}s.visitor=null;s.phase='night';return true}
 export function move(s,id,room){const p=s.people.find(p=>p.id===id);if(!p||!roomList(s)[room]||s.people.filter(x=>x.room===room).length>=roomList(s)[room].capacity)return false;if(room===1&&p.room!==1){social(p);p.trust=Math.max(0,p.trust-5);}p.room=room;return true}
 export function cure(s,id){const p=s.people.find(p=>p.id===id);if(!p||s.medicine<1||p.room!==1&&p.room!==2)return false;s.medicine--;reduce(p,Object.keys(types),30);s.log.push(p.name+' 接受净化治疗。');return true}
-export function expel(s,id){const p=s.people.find(p=>p.id===id);if(!p)return false;departure(s,p);s.people=s.people.filter(p=>p.id!==id);s.log.push('一名居民被驱逐。')}
+export function expel(s,id){const p=s.people.find(p=>p.id===id);if(!p||!['day','night'].includes(s.phase))return false;record(s,'expelled');departure(s,p);s.people=s.people.filter(p=>p.id!==id);s.log.push('一名居民被驱逐。')}
 export function cleanRoom(s,room){if(!roomList(s)[room]||s.medicine<1||s.pollution[room]===0)return false;s.medicine--;s.pollution[room]=Math.max(0,s.pollution[room]-35);return true}
 export function repair(s){if(s.materials<2||s.integrity>=100)return false;s.materials-=2;s.integrity=Math.min(100,s.integrity+20);return true}
 export function endDay(s,rng=Math.random){if(s.phase!=='night')return;ecology(s);for(const p of s.people){if(p.kind==='hostile'&&p.room!==1){s.materials=Math.max(0,s.materials-2);s.integrity-=8;s.log.push('发现设施被破坏。')}if(p.pollution>=60&&p.profile?.subtype!=='guardian')s.pollution[p.room]+=8}
@@ -43,7 +45,7 @@ export function endDay(s,rng=Math.random){if(s.phase!=='night')return;ecology(s)
 const snapshot=s.pollution.map(x=>Math.min(100,x));
 const links=linksFor(s);
 s.pollution=snapshot.map((value,i)=>Math.min(100,Math.max(0,value-2)+links.reduce((sum,[a,b])=>sum+(a===i?Math.floor(snapshot[b]/(hasTech(s,'containment')?20:10)):b===i?Math.floor(snapshot[a]/(hasTech(s,'containment')?20:10)):0),0)));for(const p of s.people){expose(s,p,'environment',Math.floor(s.pollution[p.room]/5),'房间暴露');progress(s,p);if(p.pollution===100&&p.room!==1&&p.profile?.subtype!=='guardian'){s.integrity-=12;s.log.push(p.name+' 发生异变！')}runResident(s,p)}
-tickChains(s,rng);resolveEvent(s,rng);socialNight(s,rng);s.food+=1;s.food-=1+s.people.length;if(s.people.length===0)s.food-=1;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';return}if(s.day===15){s.phase='won';return}s.day++;s.phase='day';tickWorld(s);if(s.integrity<=0){s.phase='lost';return;}tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
+tickChains(s,rng);resolveEvent(s,rng);socialNight(s,rng);s.food+=1;s.food-=1+s.people.length;if(s.people.length===0)s.food-=1;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';finalize(s);return}if(s.day===15){s.phase='won';finalize(s);return}s.day++;s.phase='day';tickWorld(s);if(s.integrity<=0){s.phase='lost';finalize(s);return;}tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
 
 export function activity(p,s){
  if(p.room===1)return '隔离观察';
