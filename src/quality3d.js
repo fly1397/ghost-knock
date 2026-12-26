@@ -1,0 +1,3 @@
+export const qualityProfiles={low:{pixelRatio:1,shadows:false,shadowSize:512},medium:{pixelRatio:1.5,shadows:true,shadowSize:1024},high:{pixelRatio:2,shadows:true,shadowSize:2048}};
+export function chooseQuality({coarse=false,memory=8}={}){return coarse||memory<=4?'low':'medium';}
+export function applyQuality(renderer,light,quality,dpr=1){const p=qualityProfiles[quality];if(!p)return false;renderer.setPixelRatio(Math.min(dpr,p.pixelRatio));renderer.shadowMap.enabled=p.shadows;light.castShadow=p.shadows;if(light.shadow.mapSize.x!==p.shadowSize){light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.set(p.shadowSize,p.shadowSize);}return true;}
