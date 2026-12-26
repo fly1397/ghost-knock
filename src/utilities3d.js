@@ -1,4 +1,4 @@
-import {localFault,ventClosed,localPowered} from './infrastructure.js';
+import {localFault,ventClosed,localPowered,emergencyLight} from './infrastructure.js';
 import {roomList,linksFor} from './buildings.js';
 import {roomPosition,circulation,floorOf} from './layout3d.js';
 export const utilityKinds={power:{color:0xc39a42,radius:.035,height:2.45,offset:-.25},vent:{color:0x657d85,radius:.13,height:2.65,offset:0},water:{color:0x477e9d,radius:.055,height:2.45,offset:.25}};
@@ -9,4 +9,4 @@ export function utilityColor(s,segment){const states=[utilityStatus(s,segment.ki
 
 export function utilityEquipment(s){const rooms=roomList(s),net=utilityNetwork(s),out=[];for(let i=0;i<rooms.length;i++){const p=roomPosition(i),add=(kind,role,x,y,z,w,h,d,color)=>out.push({kind,role,room:i,x:p.x+x,y:p.y+y,z:p.z+z,w,h,d,color,floors:[floorOf(i)]});add('power','panel',1.9,1.55,-1.55,.48,.65,.22,0x555e60);add('power','indicator',1.9,1.7,-1.42,.12,.12,.04,0x65b887);if(net.edges.vent.some(e=>e.includes(i))||i===1){add('vent',i===1?'sealed-filter':'grille',0,2.15,-1.65,.65,.32,.16,0x657d85);for(let j=0;j<5;j++)add('vent','slat',-.24+j*.12,2.15,-1.55,.035,.25,.04,0x293236);}if(i===3||rooms[i].type==='farm')add('water','valve',1.7,1.1,-1.4,.24,.24,.18,0x477e9d);if(rooms[i].type==='generator')add('power','generator-indicator',1.5,1.2,-1.2,.16,.16,.1,0x65b887);}return out;}
 export function equipmentColor(s,p){const status=utilityStatus(s,p.kind,p.room);if(p.role==='indicator'||p.role==='generator-indicator')return status==='offline'?0x34383a:status==='normal'?0x65b887:0xc58a39;return utilityColor(s,{...p,a:p.room,b:p.room});}
-export function roomLightFactor(s,i){if(!localPowered(s,i))return .08;if(s.protection?.[i]?.light)return 1;return s.integrity<25?.45:s.integrity<50?.75:1;}
+export function roomLightFactor(s,i){if(!localPowered(s,i))return emergencyLight(s,i)?.25:.08;if(s.protection?.[i]?.light)return 1;return s.integrity<25?.45:s.integrity<50?.75:1;}
