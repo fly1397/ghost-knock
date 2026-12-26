@@ -1,3 +1,6 @@
 import {Vector3,Quaternion} from 'three';
 export function reachHand(root,target,{iterations=8,tolerance=.025}={}){const hand=root.getObjectByName('handR'),elbow=root.getObjectByName('forearmR'),shoulder=root.getObjectByName('upperArmR');if(!hand||!elbow||!shoulder)return Infinity;const tip=new Vector3(),pivot=new Vector3(),a=new Vector3(),b=new Vector3(),q=new Quaternion();for(let i=0;i<iterations;i++){for(const joint of [elbow,shoulder]){root.updateWorldMatrix(true,true);hand.getWorldPosition(tip);if(tip.distanceTo(target)<tolerance)return tip.distanceTo(target);joint.getWorldPosition(pivot);a.copy(tip).sub(pivot);b.copy(target).sub(pivot);if(a.lengthSq()<1e-9||b.lengthSq()<1e-9)continue;const inv=joint.getWorldQuaternion(new Quaternion()).invert();a.applyQuaternion(inv).normalize();b.applyQuaternion(inv).normalize();q.setFromUnitVectors(a,b);joint.quaternion.multiply(new Quaternion().identity().slerp(q,.65)).normalize();}}root.updateWorldMatrix(true,true);return hand.getWorldPosition(tip).distanceTo(target);}
-export function knockContactWeight(age){const t=((age%6)+6)%6;return Math.max(0,1-Math.abs(t-.6)/.35);}
+export function knockContactWeight(age){const t=age>=0?age%6:((age%6)+6)%6;return Math.max(0,1-Math.abs(t-.6)/.35);}
+
+export function contactEvent(age,error,lastCycle){const cycle=Math.floor(age/6);return age>=0&&cycle!==lastCycle&&knockContactWeight(age)>.65&&error<.045?cycle:null;}
+export function impactDisplacement(elapsed){return elapsed>=0&&elapsed<.35?Math.sin(elapsed*65)*.025*Math.exp(-elapsed*14):0;}
