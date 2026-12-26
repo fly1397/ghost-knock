@@ -19,6 +19,12 @@ jobs:
       - run: npm run build
 
       - run: node scripts/balance.js 100 100000
+      - run: node scripts/ending-audit.mjs 100
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ending-audit
+          path: ending-audit.json
+          if-no-files-found: error
 
   browser:
     runs-on: ubuntu-latest
