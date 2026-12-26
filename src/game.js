@@ -1,3 +1,5 @@
+import {tickChains,investigateChain,resolveChain,publicChains} from './chains.js';
+export {investigateChain,resolveChain,publicChains};
 import {normalize,expose,reduce,progress,diagnose,treat,types} from './pollution.js';
 export {diagnose,treat};
 import {ecology,protect} from './anomalies.js';
@@ -30,7 +32,7 @@ export function endDay(s,rng=Math.random){if(s.phase!=='night')return;ecology(s)
 const snapshot=s.pollution.map(x=>Math.min(100,x));
 const links=[[0,2],[2,3]];
 s.pollution=snapshot.map((value,i)=>Math.min(100,Math.max(0,value-2)+links.reduce((sum,[a,b])=>sum+(a===i?Math.floor(snapshot[b]/10):b===i?Math.floor(snapshot[a]/10):0),0)));for(const p of s.people){expose(s,p,'environment',Math.floor(s.pollution[p.room]/5),'房间暴露');progress(s,p);if(p.pollution===100&&p.room!==1&&p.profile?.subtype!=='guardian'){s.integrity-=12;s.log.push(p.name+' 发生异变！')}runResident(s,p)}
-resolveEvent(s,rng);s.food+=1;s.food-=1+s.people.length;if(s.people.length===0)s.food-=1;s.power=Math.min(8,s.power+1);if(s.food<0||s.integrity<=0){s.phase='lost';return}if(s.day===15){s.phase='won';return}s.day++;s.phase='day';s.log.push('第'+s.day+'天：黎明。')}
+tickChains(s,rng);resolveEvent(s,rng);s.food+=1;s.food-=1+s.people.length;if(s.people.length===0)s.food-=1;s.power=Math.min(8,s.power+1);if(s.food<0||s.integrity<=0){s.phase='lost';return}if(s.day===15){s.phase='won';return}s.day++;s.phase='day';s.log.push('第'+s.day+'天：黎明。')}
 
 export function activity(p){
  if(p.room===1)return '隔离观察';
