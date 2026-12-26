@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import * as G from '../src/game.js';
 test('doctor reward and day cycle',()=>{const s=G.initial();G.knock(s,()=>0);assert.equal(G.decide(s,0),true);assert.equal(s.medicine,7);G.endDay(s,()=>1);assert.equal(s.day,2);assert.equal(s.food,11)});
-test('ghost spreads pollution; treatment consumes medicine',()=>{const s=G.initial();G.knock(s,()=>.7);G.decide(s,1);G.endDay(s,()=>1);assert.ok(s.pollution[1]>0);const p=s.people[0],before=p.pollution;assert.ok(G.cure(s,p.id));assert.ok(p.pollution<before)});
+test('ghost spreads pollution; treatment consumes medicine',()=>{const s=G.initial();G.knock(s,()=>.6);G.decide(s,1);G.endDay(s,()=>1);assert.ok(s.pollution[1]>0);const p=s.people[0],before=p.pollution;assert.ok(G.cure(s,p.id));assert.ok(p.pollution<before)});
 test('reject and survive fifteen days with supplied food',()=>{const s=G.initial();s.food=30;for(let i=0;i<15;i++){G.knock(s,()=>0);G.decide(s,null);G.endDay(s,()=>1)}assert.equal(s.phase,'won')});
 
 test('isolation blocks cross-room pollution',()=>{const s=G.initial();s.pollution[1]=80;G.knock(s,()=>0);G.decide(s,null);G.endDay(s,()=>1);assert.deepEqual(s.pollution,[0,78,0,0])});
@@ -35,3 +35,10 @@ test('targeted therapy does not remove unrelated contamination',()=>{const s=hab
 test('latent parasite relapses until ritual removes it',()=>{const s=habitat('parasite',1);ecology(s);const p=s.people[1];s.day++;progress(s,p);assert.equal(p.pollution,26);assert.ok(G.treat(s,2,'ritual'));assert.equal(p.parasite,undefined);s.day++;progress(s,p);assert.equal(p.pollution,0)});
 test('clean environment allows mild human contamination to recover',()=>{const s=habitat('shadow');const p=s.people[1];expose(s,p,'body',3,'外伤');progress(s,p);assert.equal(p.pollution,0)});
 test('critical contamination harms health and energy',()=>{const s=habitat('shadow');const p=s.people[1];expose(s,p,'rule',85,'异常');progress(s,p);assert.equal(p.health,95);assert.equal(p.energy,70)});
+
+import {startChain,tickChains,publicChains} from '../src/chains.js';
+test('chain advances across nights and expires with consequences',()=>{const s=habitat('nightmare');const p=s.people[1];assert.ok(startChain(s,'dreams',p));tickChains(s,()=>1);assert.equal(s.chains[0].stage,0);s.day++;tickChains(s,()=>1);assert.equal(p.pollution,10);s.day++;tickChains(s,()=>1);assert.equal(p.pollution,25);assert.equal(s.chains[0].status,'expired')});
+test('investigation and intervention persist across reload',()=>{const s=habitat('mirror');startChain(s,'mirror',s.people[1]);assert.equal(G.resolveChain(s,1),false);assert.ok(G.investigateChain(s,1));assert.equal(G.investigateChain(s,1),false);const restored=JSON.parse(JSON.stringify(s));assert.ok(G.resolveChain(restored,1));assert.equal(restored.materials,6);assert.equal(restored.chains[0].status,'resolved');assert.equal(G.resolveChain(restored,1),false)});
+test('public incident view hides subject and hidden key',()=>{const s=habitat('glutton');startChain(s,'theft',s.people[0]);const c=publicChains(s)[0];assert.equal(c.subject,undefined);assert.equal(c.key,undefined);assert.equal(c.action,null)});
+test('departed resident closes incident without charging resources',()=>{const s=habitat('parasite');startChain(s,'parasite',s.people[1]);G.expel(s,2);tickChains(s,()=>1);assert.equal(s.chains[0].status,'abandoned');assert.equal(s.materials,8)});
+test('nightly trigger uses existing contamination and limits concurrent chains',()=>{const s=habitat('nightmare');ecology(s);tickChains(s,()=>0);assert.equal(s.chains[0].key,'dreams');tickChains(s,()=>0);assert.equal(s.chains.length,1)});
