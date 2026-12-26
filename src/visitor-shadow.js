@@ -1,0 +1,4 @@
+import * as T from 'three';
+import {visualEvidence} from './visual-evidence.js';
+export function shadowPose(v,t,method){const e=visualEvidence(v,method);return {offset:e.uv?.32+.12*Math.sin(t*5):0,stretch:e.uv?1.35+.2*Math.sin(t*4):1,breath:e.uneasy?.5+.5*Math.sin(t*1.1):.5+.5*Math.sin(t*2.2)};}
+export function createVisitorShadow(parent){const geometry=new T.CircleGeometry(1,32),material=new T.MeshBasicMaterial({color:0x10121b,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});const mesh=new T.Mesh(geometry,material);mesh.rotation.x=-Math.PI/2;mesh.position.y=.035;parent.add(mesh);return {update(actor,v,t,method){const p=shadowPose(v,t,method);mesh.position.x=actor.position.x+p.offset;mesh.position.z=actor.position.z-.65;mesh.scale.set(.32,p.stretch*.9,1);mesh.visible=actor.visible;},dispose(){mesh.removeFromParent();geometry.dispose();material.dispose();}};}
