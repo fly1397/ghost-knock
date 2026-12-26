@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import * as G from '../src/game.js';
+test('injured resident in medical room recovers rather than deteriorates',()=>{const s=G.initial();G.knock(s,()=>.1);G.decide(s,2);const p=s.people[0];p.health=30;p.pollution=0;p.contamination={body:0};assert.equal(G.activity(p,s),'医疗休养');G.endDay(s,()=>.99);assert.ok(p.health>30);});
+test('same-day diagnosis reflects treatment',()=>{const s=G.initial();G.knock(s,()=>.1);G.decide(s,1);const p=s.people[0];p.contamination={body:30};p.pollution=30;assert.ok(G.diagnose(s,p.id));assert.ok(G.treat(s,p.id,'medical'));assert.equal(p.diagnosis.stage,0);assert.deepEqual(p.diagnosis.types,[]);});
