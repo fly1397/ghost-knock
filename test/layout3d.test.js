@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roomPosition,circulation,routeRooms,connectorParts,floorOf,floorVisible,routePoints,cameraFrame,doorSpecs,doorAngle} from '../src/layout3d.js';
+import {roomPosition,circulation,routeRooms,connectorParts,floorOf,floorVisible,routePoints,cameraFrame,doorSpecs,doorAngle,advancePoint} from '../src/layout3d.js';
 test('all expansion sizes have connected circulation and valid endpoints',()=>{for(let n=4;n<=12;n++){for(let i=0;i<n;i++)for(let j=0;j<n;j++){const path=routeRooms(n,i,j);assert.equal(path[0],i);assert.equal(path.at(-1),j);for(let k=1;k<path.length;k++)assert.ok(circulation(n).some(e=>e.includes(path[k-1])&&e.includes(path[k])));}assert.equal(connectorParts(n).filter(p=>p.role==='floor').length,circulation(n).filter(([a,b])=>floorOf(a)===floorOf(b)).length);}});
 test('room positions remain stable and corridors bridge floor edges',()=>{assert.deepEqual(roomPosition(0),{x:-3,z:-3,y:0});assert.equal(roomPosition(2).z-roomPosition(0).z,6);assert.equal(roomPosition(1).x-roomPosition(0).x,6);assert.deepEqual(routeRooms(4,0,4),[]);assert.ok(connectorParts(4).some(p=>p.role==='sealed'));});
 
 test('vertical expansion keeps existing rooms stable and connects all three levels',()=>{assert.equal(roomPosition(4).y,-3.6);assert.equal(roomPosition(8).y,-7.2);assert.equal(connectorParts(12).filter(p=>p.role==='stair').length,36);assert.ok(routePoints(12,0,8).some(p=>p.y===-3.6));assert.equal(floorVisible(8,2),true);assert.equal(floorVisible(8,0),false);assert.equal(floorVisible(8,-1),true);});
 
 test('floor connector metadata and door specs match topology',()=>{for(const p of connectorParts(12))assert.ok(p.floors.length>=1&&p.floors.every(f=>f>=0&&f<=2));const doors=doorSpecs(12);assert.equal(doors.length,12);assert.equal(new Set(doors.map(d=>d.id)).size,doors.length);assert.ok(doors.some(d=>d.type==='isolation'));assert.equal(doorAngle(false),0);assert.equal(doorAngle(true),Math.PI/2);assert.equal(cameraFrame(12,2).target[1],-7.2);});
+
+test('stairs are traversed in both directions on the same tread centers',()=>{const down=routePoints(12,0,4),up=routePoints(12,4,0);assert.deepEqual(down,[...up].reverse());assert.equal(down.length,24);for(let i=1;i<down.length;i++)assert.ok(down[i].y<=down[i-1].y);});
+test('bounded movement never overshoots a waypoint',()=>{const a={x:0,y:0,z:0},b={x:3,y:4,z:0};assert.deepEqual(advancePoint(a,b,2),{x:1.2000000000000002,y:1.6,z:0,arrived:false});assert.deepEqual(advancePoint(a,b,6),{...b,arrived:true});assert.equal(routePoints(4,0,1)[1].doorId,'0-1');});
