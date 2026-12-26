@@ -1,5 +1,5 @@
-import {activeVentLinks,sabotageUtility,localFault} from './infrastructure.js';
-export {repairUtility,toggleVent,localFault,ventClosed,localPowered} from './infrastructure.js';
+import {activeVentLinks,sabotageUtility,localFault,tickAir,powerOrder,autoRepair} from './infrastructure.js';
+export {repairUtility,toggleVent,localFault,ventClosed,localPowered,airQuality,powerPriority,cyclePriority,installEmergency} from './infrastructure.js';
 import {seeded} from './legacy.js';
 import {record,finalize,chooseFinale,finaleOptions} from './endings.js';
 export {finalize,chooseFinale,finaleOptions};
@@ -45,9 +45,10 @@ export function cleanRoom(s,room){if(!['day','night'].includes(s.phase)||!roomLi
 export function repair(s){if(!['day','night'].includes(s.phase)||s.materials<2||s.integrity>=100)return false;s.materials-=2;s.integrity=Math.min(100,s.integrity+20);return true}
 export function endDay(s,rng=s.rngState===undefined?Math.random:seeded(s)){if(s.phase!=='night')return;if(s.integrity<=0){s.phase='lost';finalize(s);return;}ecology(s);for(const p of s.people){if(p.kind==='hostile'&&p.room!==1){s.materials=Math.max(0,s.materials-2);s.integrity-=8;sabotageUtility(s,p.room);s.log.push('发现设施被破坏。')}if(p.pollution>=60&&p.profile?.subtype!=='guardian')s.pollution[p.room]+=8}
 // Snapshot prevents same-night cascading across multiple rooms. Isolation blocks both directions.
+tickAir(s);
 const snapshot=s.pollution.map(x=>Math.min(100,x));
 const links=activeVentLinks(s,linksFor(s));
-s.pollution=snapshot.map((value,i)=>Math.min(100,Math.max(0,value-2)+links.reduce((sum,[a,b])=>sum+(a===i?Math.floor(snapshot[b]/(hasTech(s,'containment')?20:10)):b===i?Math.floor(snapshot[a]/(hasTech(s,'containment')?20:10)):0),0)));for(const p of s.people){expose(s,p,'environment',Math.floor(s.pollution[p.room]/5),'房间暴露');progress(s,p);if(p.pollution===100&&p.room!==1&&p.profile?.subtype!=='guardian'){s.integrity-=12;s.log.push(p.name+' 发生异变！')}runResident(s,p)}
+s.pollution=snapshot.map((value,i)=>Math.min(100,Math.max(0,value-2)+links.reduce((sum,[a,b])=>sum+(a===i?Math.floor(snapshot[b]/(hasTech(s,'containment')?20:10)):b===i?Math.floor(snapshot[a]/(hasTech(s,'containment')?20:10)):0),0)));for(const p of powerOrder(s,s.people)){expose(s,p,'environment',Math.floor(s.pollution[p.room]/5),'房间暴露');progress(s,p);if(p.pollution===100&&p.room!==1&&p.profile?.subtype!=='guardian'){s.integrity-=12;s.log.push(p.name+' 发生异变！')}runResident(s,p)}
 tickChains(s,rng);resolveEvent(s,rng);for(const p of [...s.people])if((p.health??100)<=0){departure(s,p);s.people=s.people.filter(q=>q.id!==p.id);s.log.push(p.name+' 未能撑过这一夜。');}socialNight(s,rng);s.food+=2;s.food-=1+s.people.length+(s.difficulty==='nightmare'?1:0);if(s.people.length===0)s.food-=2;s.power++;capResources(s);if(s.food<0||s.integrity<=0){s.phase='lost';finalize(s);return}if(s.day===15){s.phase='won';finalize(s);return}s.day++;s.phase='day';tickWorld(s);if(s.integrity<=0){s.phase='lost';finalize(s);return;}tickExpeditions(s,rng);s.log.push('第'+s.day+'天：黎明。')}
 
 export function activity(p,s){
@@ -70,7 +71,7 @@ function runResident(s,p){
  else if(task==='休息'||task==='隔离观察')p.energy=Math.min(100,p.energy+25);
  else if(task==='拒绝工作'){p.energy=Math.min(100,p.energy+10);}
  else if(task==='求助'){p.health=Math.max(0,p.health-8);p.morale=Math.max(0,p.morale-5);}
- else {p.energy=Math.max(0,p.energy-20);if(p.kind==='human'||p.profile?.subtype==='guardian'){if(!localFault(s,p.room,'power')||!['种植','加工','研究','发电'].includes(task))facilityWork(s,p,task);if(task==='烹饪')s.food+=p.job==='厨师'?5:3;if(task==='维修')s.materials++;if(task==='医疗'){const target=s.people.find(q=>q.room===2&&((normalize(q).contamination.body??0)+(q.contamination.environment??0)>=20));if(target&&s.medicine>0){s.medicine--;reduce(target,['body','environment'],15);}}}}
+ else {p.energy=Math.max(0,p.energy-20);if(p.kind==='human'||p.profile?.subtype==='guardian'){if(!localFault(s,p.room,'power')||!['种植','加工','研究','发电'].includes(task))facilityWork(s,p,task);if(task==='烹饪')s.food+=p.job==='厨师'?5:3;if(task==='维修'){if(!autoRepair(s,p))s.materials++;}if(task==='医疗'){const target=s.people.find(q=>q.room===2&&((normalize(q).contamination.body??0)+(q.contamination.environment??0)>=20));if(target&&s.medicine>0){s.medicine--;reduce(target,['body','environment'],15);}}}}
 }
 export function resolveEvent(s,rng=Math.random){
  if(!s.people.length||rng()>=.25)return;
