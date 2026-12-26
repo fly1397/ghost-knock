@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createWalkable,walkable,walkStep} from '../src/exploration3d.js';
+test('compiled collision matches public query across floor samples',()=>{const rooms=['bedroom','isolation','medical','kitchen'].map(type=>({type,level:1}));const query=createWalkable(rooms,0);for(let x=-5;x<=5;x+=.5)for(let z=-5;z<=5;z+=.5)for(const open of [()=>true,()=>false])assert.equal(query(x,z,open),walkable(x,z,rooms,0,open));});
+test('stationary player does not invoke collision',()=>{const p={x:1,y:2,z:3};assert.deepEqual(walkStep(p,0,0,0,.1,()=>{throw Error('unexpected query');}),p);});
