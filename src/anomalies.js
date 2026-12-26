@@ -16,7 +16,7 @@ export function ecology(s){
  const type=p.profile?.subtype??'mimic',r=p.room,guard=s.protection?.[r]??{};
  const peers=residents.filter(q=>q.id!==p.id&&q.room===r&&q.kind==='human');
  const outside=r!==1;
- const note=t=>{observe(s,type);s.log.push('房间'+(r+1)+'：'+t);};
+ const note=t=>{p.manifestation={type,day:s.day};observe(s,type);s.log.push('房间'+(r+1)+'：'+t);};
  if(type==='guardian'){s.pollution[r]=Math.max(0,s.pollution[r]-12);if(outside&&guard.light){s.integrity=Math.min(100,s.integrity+8+(hasTech(s,'coexist')?6:0));note('灯下出现保护性的光晕。');}continue;}
  s.pollution[r]+=guard.ward?3:10;
  if(guard.ward)continue;
