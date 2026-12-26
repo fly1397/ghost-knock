@@ -12,3 +12,8 @@ test('rejecting everyone consumes supplies',()=>{const s=G.initial();for(let i=0
 
 test('resident fatigue and isolation determine task',()=>{assert.equal(G.activity({room:3,job:'厨师',energy:20}),'休息');assert.equal(G.activity({room:1,job:'厨师'}),'隔离观察');assert.equal(G.activity({room:3,job:'厨师'}),'烹饪')});
 test('nightmare reduces morale without revealing identity',()=>{const s=G.initial();s.people.push({name:'测试',room:0,pollution:50,morale:75});G.resolveEvent(s,()=>0);assert.equal(s.people[0].morale,65);assert.match(s.log.at(-1),/噩梦/)});
+
+test('inspection costs, duplicates and patience',()=>{const s=G.initial();G.knock(s,()=>0);assert.ok(G.inspect(s,'scan'));assert.equal(s.power,7);assert.equal(G.inspect(s,'scan'),false);assert.equal(s.power,7);for(const t of ['look','talk','document','memory'])assert.ok(G.inspect(s,t));assert.equal(s.visitor.patience,0);assert.equal(G.inspect(s,'uv'),false);assert.equal(s.visitor.evidence.length,5)});
+test('invalid or unaffordable checks do not consume patience',()=>{const s=G.initial();G.knock(s,()=>0);s.power=0;assert.equal(G.inspect(s,'temperature'),false);assert.equal(G.inspect(s,'constructor'),false);assert.equal(s.visitor.patience,5)});
+test('evidence survives save and reload',()=>{const s=G.initial();G.knock(s,()=>.6);G.inspect(s,'document');const restored=JSON.parse(JSON.stringify(s));assert.deepEqual(restored.visitor.evidence,s.visitor.evidence);assert.equal(G.inspect(restored,'document'),false);assert.ok(G.inspect(restored,'memory'))});
+test('normal humans can trigger false positives',()=>{const s=G.initial();G.knock(s,()=>0);assert.equal(s.visitor.kind,'human');assert.ok(G.inspect(s,'scan'));assert.match(s.visitor.evidence[0].result,/较强/)});
