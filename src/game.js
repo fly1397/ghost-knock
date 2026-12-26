@@ -55,7 +55,7 @@ tickBatteries(s);tickChains(s,rng);resolveEvent(s,rng);for(const p of [...s.peop
 export function activity(p,s){
  if((p.health??100)<=0)return '无法行动';
  if(p.room===1)return '隔离观察';
- if(p.pollution>=80|| (p.health??100)<45)return '求助';
+ if(p.pollution>=80|| (p.health??100)<45)return p.room===2?'医疗休养':'求助';
  if((p.morale??75)<30)return '求助';
  if((p.trust??60)<25||(p.loyalty??60)<25)return '拒绝工作';
  if((p.energy??80)<35)return '休息';
@@ -69,7 +69,7 @@ function runResident(s,p){
  const task=activity(p,s);p.activity=task;p.energy=p.energy??80;p.health=p.health??100;p.morale=p.morale??75;
  if(task==='无法行动')return;
  if(task==='休养'){facilityWork(s,p,task);}
- else if(task==='休息'||task==='隔离观察')p.energy=Math.min(100,p.energy+25);
+ else if(task==='医疗休养'){p.energy=Math.min(100,p.energy+20);if(s.pollution[p.room]<30){p.health=Math.min(100,p.health+8);p.morale=Math.min(100,p.morale+4);}}else if(task==='休息'||task==='隔离观察'){p.energy=Math.min(100,p.energy+25);if(s.pollution[p.room]<20&&p.pollution<40){p.health=Math.min(100,p.health+3);p.morale=Math.min(100,p.morale+3);}}
  else if(task==='拒绝工作'){p.energy=Math.min(100,p.energy+10);}
  else if(task==='求助'){p.health=Math.max(0,p.health-8);p.morale=Math.max(0,p.morale-5);}
  else {p.energy=Math.max(0,p.energy-20);if(p.kind==='human'||p.profile?.subtype==='guardian'){if((!localFault(s,p.room,'power')||!['种植','加工','研究','发电'].includes(task))&&!(task==='种植'&&localFault(s,p.room,'water')))facilityWork(s,p,task);if(task==='烹饪')s.food+=Math.max(1,(p.job==='厨师'?5:3)-(localFault(s,p.room,'water')?2:0));if(task==='维修'){if(!autoRepair(s,p)){s.materials++;s.integrity=Math.min(100,s.integrity+4);}}if(task==='医疗'){const target=s.people.find(q=>q.room===2&&((normalize(q).contamination.body??0)+(q.contamination.environment??0)>=20));if(target&&s.medicine>0){s.medicine--;reduce(target,['body','environment'],15);}}}}
