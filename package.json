@@ -7,7 +7,9 @@
     "build": "vite build",
     "test": "node --test",
     "balance": "node scripts/balance.js",
-    "export:human": "node scripts/export-human.mjs"
+    "export:human": "node scripts/export-human.mjs",
+    "prebuild": "npm run export:human",
+    "predev": "npm run export:human"
   },
   "dependencies": {
     "three": "^0.180.0"
