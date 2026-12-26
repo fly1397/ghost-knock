@@ -11,3 +11,6 @@ export function blackoutPulse(s,i,t){if(s.protection?.[i]?.light||!localPowered(
 export function fixtureState(s,room,i,t){const spec=roomLighting(s,room,i,t),pulse=blackoutPulse(s,i,t);return {...spec,intensity:spec.intensity*pulse,glow:spec.mode==='dark'?0:Math.min(1.5,spec.intensity*pulse/8)};}
 export function hazeDensity(s,i){return Math.min(.24,.025+(s.pollution[i]??0)*.0018);}
 export function dustPosition(i,j,t){return [Math.sin(j*2.39+i+t*.13)*1.8, .3+((j*.618+t*.08)%1)*1.8,Math.cos(j*1.73+i+t*.11)*1.4];}
+
+export function smoothLight(current,target,dt,speed=7){return current+(target-current)*(1-Math.exp(-speed*Math.max(0,dt)));}
+export function shadowScheduler(interval=.5){let last=-Infinity,key='',rooms=[];return {select(candidates,quality,t){const nextKey=quality+':'+candidates.filter(x=>x.visible&&x.intensity>1).map(x=>x.room).join(',');if(nextKey!==key||t-last>=interval){rooms=shadowRooms(candidates,quality);key=nextKey;last=t;}return rooms;},reset(){last=-Infinity;key='';rooms=[];}};}
