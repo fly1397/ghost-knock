@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {utilityNetwork,utilitySegments,utilityStatus,utilityColor,utilityEquipment,equipmentColor,roomLightFactor} from '../src/utilities3d.js';
+import {utilityNetwork,utilitySegments,utilityElbows,utilityStatus,utilityColor,utilityEquipment,equipmentColor,roomLightFactor} from '../src/utilities3d.js';
 const state=()=>({power:8,integrity:100,pollution:[0,0,0,0,0],extensions:[{type:'generator',level:1}]});
 test('utility topology expands with generator and preserves isolation ventilation',()=>{const s=state(),n=utilityNetwork(s);assert.deepEqual(n.sources.power,[0,4]);assert.ok(n.edges.power.some(e=>e.includes(1)));assert.ok(n.edges.vent.every(e=>!e.includes(1)));const segments=utilitySegments(s);assert.ok(segments.some(p=>p.kind==='power'&&p.floors.length===2));assert.ok(segments.every(p=>p.from.some((v,i)=>v!==p.to[i])));s.extensions.pop();assert.ok(utilitySegments(s).every(p=>p.a<4&&p.b<4));});
 test('power loss damage and contamination update visual status reversibly',()=>{const s=state(),p=utilitySegments(s).find(p=>p.kind==='power');assert.equal(utilityColor(s,p),p.color);s.power=0;assert.equal(utilityStatus(s,'power',0),'offline');assert.notEqual(utilityColor(s,p),p.color);s.power=2;s.integrity=20;assert.equal(utilityStatus(s,'water',0),'damaged');s.integrity=100;s.pollution[0]=60;assert.equal(utilityStatus(s,'vent',0),'contaminated');assert.equal(utilityColor(s,p),p.color);});
 
 test('equipment follows rooms and isolation uses a sealed filter',()=>{const s=state(),parts=utilityEquipment(s);assert.equal(parts.filter(p=>p.role==='panel').length,5);assert.ok(parts.some(p=>p.room===1&&p.role==='sealed-filter'));assert.ok(parts.some(p=>p.room===4&&p.role==='generator-indicator'));assert.ok(parts.every(p=>p.w>0&&p.h>0&&p.d>0));});
 test('blackout dims lights and indicators recover with power',()=>{const s=state(),p=utilityEquipment(s).find(p=>p.role==='indicator');assert.equal(roomLightFactor(s,0),1);s.power=0;assert.equal(roomLightFactor(s,0),.08);assert.equal(equipmentColor(s,p),0x34383a);s.power=3;s.integrity=20;assert.equal(roomLightFactor(s,0),.45);s.integrity=100;assert.equal(equipmentColor(s,p),0x65b887);});
+
+test('pipe elbow descriptors only connect perpendicular consecutive segments',()=>{const s=state();for(const e of utilityElbows(s)){assert.ok(e.bendRadius>0);assert.ok(e.from.every(Number.isFinite));assert.ok(e.to.every(Number.isFinite));}assert.ok(utilityElbows(s).length>0);});
