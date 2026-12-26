@@ -1,3 +1,4 @@
+import {conditionTier} from './weathering3d.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
@@ -15,4 +16,4 @@ export function createAssets(loader=new GLTFLoader(),{renderer,transcoderPath}={
  dispose(){if(disposed)return;disposed=true;ktx?.dispose();for(const x of [...geometries.values(),...materials.values()])x.dispose();for(const p of models.values())p.then(releaseModel,()=>{});geometries.clear();materials.clear();models.clear();}
  };
 }
-export function sceneKey(s,rooms){return JSON.stringify(s.phase==='door'?['door',s.visitor?.id]:['shelter',rooms.map(r=>[r.type,r.level]),s.pollution.map(p=>p>30),s.people.map(p=>[p.id,p.room])]);}
+export function sceneKey(s,rooms){return JSON.stringify(s.phase==='door'?['door',s.visitor?.id]:['shelter',rooms.map(r=>[r.type,r.level]),s.pollution.map(p=>[p>30,conditionTier(s.integrity,p)]),s.people.map(p=>[p.id,p.room])]);}
