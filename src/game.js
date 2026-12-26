@@ -1,13 +1,18 @@
 export const rooms=[{name:'卧室',capacity:3},{name:'隔离室',capacity:2},{name:'医疗室',capacity:2},{name:'厨房',capacity:3}];
-const templates=[
-['林医生','医生','human',12,'手中提着药箱','能说出药品用途'],
-['阿禾','普通人','human',0,'浑身湿透','请求一个睡觉的地方'],
-['老周','维修工','human',48,'手臂有灰色纹路','记忆清晰，但曾接触异常物品'],
-['陌生旅客','普通人','ghost',65,'影子方向异常','重复刚才的回答'],
-['陈默','厨师','hostile',5,'频繁打量门锁','对物资储备异常关心'],
-['苏晴','厨师','human',8,'疲惫但神情自然','能描述附近避难点']];
+const names=['林舟','阿禾','周远','沈默','陈安','苏晴','许宁','顾川'];
+const jobs=['医生','普通人','维修工','厨师'];
+const pick=(xs,rng)=>xs[Math.min(xs.length-1,Math.floor(rng()*xs.length))];
+export function generateVisitor(id,rng=Math.random){
+ const roll=rng(),kind=roll<.5?'human':roll<.75?'ghost':'hostile';
+ const name=pick(names,rng),job=pick(jobs,rng),personality=pick(['谨慎','疲惫','热情','沉默'],rng);
+ const pollution=Math.floor(rng()*(kind==='ghost'?70:65))+(kind==='ghost'?20:0);
+ const suspicious=rng()<(kind==='human'?.25:.75);
+ const look=pick(suspicious?['目光游移','手臂有灰色纹路','反复打量门锁']:['衣服沾满泥水','手提旧背包','神情疲惫'],rng);
+ const answer=pick(rng()<(kind==='ghost'?.7:.2)?['对来路的描述前后矛盾','记不清昨晚发生了什么']:['描述附近废弃街区','请求食物与住处','愿意协助庇护所工作'],rng);
+ return {id,name,job,kind,personality,pollution,look,answer,checks:[]};
+}
 export function initial(){return {day:1,food:12,power:8,medicine:5,materials:8,integrity:100,people:[],pollution:[0,0,0,0],visitor:null,phase:'day',log:['第1天：庇护所启动。'],nextId:1}}
-export function knock(s,rng=Math.random){if(s.phase!=='day')return;const t=templates[Math.floor(rng()*templates.length)];s.visitor={id:s.nextId++,name:t[0],job:t[1],kind:t[2],pollution:t[3],look:t[4],answer:t[5],checks:[]};s.phase='door';s.log.push('门外传来敲门声。')}
+export function knock(s,rng=Math.random){if(s.phase!=='day')return;s.visitor=generateVisitor(s.nextId++,rng);s.phase='door';s.log.push('门外传来敲门声。')}
 export function inspect(s,type){const v=s.visitor;if(!v||v.checks.includes(type))return;if(type==='scan'&&s.power<1)return;if(type==='scan')s.power--;v.checks.push(type);s.log.push(type==='scan'?'检测：'+(v.pollution>=40?'污染反应较强':'未发现明显污染'):type==='talk'?v.answer:v.look)}
 export function decide(s,room){const v=s.visitor;if(!v)return false;if(room!==null){if(!rooms[room]||s.people.filter(p=>p.room===room).length>=rooms[room].capacity)return false;s.people.push({...v,room});if(v.kind==='human'&&v.job==='医生')s.medicine+=2;if(v.kind==='human'&&v.job==='维修工')s.materials+=2;s.log.push(v.name+' 入住 '+rooms[room].name)}else s.log.push('拒绝了 '+v.name);s.visitor=null;s.phase='night';return true}
 export function move(s,id,room){const p=s.people.find(p=>p.id===id);if(!p||!rooms[room]||s.people.filter(x=>x.room===room).length>=rooms[room].capacity)return false;p.room=room;return true}
@@ -20,4 +25,4 @@ export function endDay(s){if(s.phase!=='night')return;for(const p of s.people){i
 const snapshot=s.pollution.map(x=>Math.min(100,x));
 const links=[[0,2],[2,3]];
 s.pollution=snapshot.map((value,i)=>Math.min(100,Math.max(0,value-2)+links.reduce((sum,[a,b])=>sum+(a===i?Math.floor(snapshot[b]/10):b===i?Math.floor(snapshot[a]/10):0),0)));for(const p of s.people){p.pollution=Math.min(100,p.pollution+Math.floor(s.pollution[p.room]/5));if(p.pollution===100&&p.room!==1){s.integrity-=12;s.log.push(p.name+' 发生异变！')}if(p.job==='厨师'&&p.kind==='human'&&p.room===3&&p.pollution<80)s.food+=3;if(p.job==='维修工'&&p.kind==='human'&&p.room!==1&&p.pollution<80)s.materials++}
-s.food+=2;s.food-=1+s.people.length;s.power=Math.min(8,s.power+1);if(s.food<0||s.integrity<=0){s.phase='lost';return}if(s.day===15){s.phase='won';return}s.day++;s.phase='day';s.log.push('第'+s.day+'天：黎明。')}
+s.food+=1;s.food-=1+s.people.length;if(s.people.length===0)s.food=Math.max(0,s.food-1);s.power=Math.min(8,s.power+1);if(s.food<0||s.integrity<=0){s.phase='lost';return}if(s.day===15){s.phase='won';return}s.day++;s.phase='day';s.log.push('第'+s.day+'天：黎明。')}
