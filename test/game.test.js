@@ -28,3 +28,10 @@ test('isolation contains glutton resource damage',()=>{const s=habitat('glutton'
 test('guardian rewards light with protection',()=>{const s=habitat('guardian');s.integrity=70;s.pollution[0]=20;G.protect(s,0,'light');ecology(s);assert.equal(s.integrity,78);assert.equal(s.pollution[0],8)});
 test('whisper can disrupt work through morale',()=>{const s=habitat('whisper',3);s.people[1].job='厨师';s.people[1].morale=40;ecology(s);assert.equal(G.activity(s.people[1]),'求助')});
 test('night watch prevents glutton loss',()=>{const s=habitat('glutton');G.protect(s,0,'watch');ecology(s);assert.equal(s.food,11)});
+
+import {expose,stage,progress} from '../src/pollution.js';
+test('typed exposures accumulate and diagnosis persists',()=>{const s=habitat('nightmare');const p=s.people[1];ecology(s);expose(s,p,'body',30,'外伤');assert.equal(p.pollution,42);assert.equal(stage(p),2);assert.ok(G.diagnose(s,2));assert.equal(s.power,7);assert.equal(G.diagnose(s,2),false);assert.deepEqual(JSON.parse(JSON.stringify(p)).diagnosis.types,['body','dream'])});
+test('targeted therapy does not remove unrelated contamination',()=>{const s=habitat('nightmare',2);const p=s.people[1];expose(s,p,'dream',25,'梦境');expose(s,p,'body',20,'外伤');assert.ok(G.treat(s,2,'medical'));assert.equal(p.pollution,25);assert.equal(G.treat(s,2,'medical'),false);assert.equal(s.medicine,4);assert.ok(G.treat(s,2,'counsel'));assert.equal(p.pollution,0)});
+test('latent parasite relapses until ritual removes it',()=>{const s=habitat('parasite',1);ecology(s);const p=s.people[1];s.day++;progress(s,p);assert.equal(p.pollution,26);assert.ok(G.treat(s,2,'ritual'));assert.equal(p.parasite,undefined);s.day++;progress(s,p);assert.equal(p.pollution,0)});
+test('clean environment allows mild human contamination to recover',()=>{const s=habitat('shadow');const p=s.people[1];expose(s,p,'body',3,'外伤');progress(s,p);assert.equal(p.pollution,0)});
+test('critical contamination harms health and energy',()=>{const s=habitat('shadow');const p=s.people[1];expose(s,p,'rule',85,'异常');progress(s,p);assert.equal(p.health,95);assert.equal(p.energy,70)});
