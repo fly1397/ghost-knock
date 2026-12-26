@@ -6,7 +6,7 @@ export function roomParts(room,index,polluted=false){
  const add=(x,y,z,w,h,d,color,role='detail')=>parts.push({x,y,z,w,h,d,color,role});
  const steel=0x555e60, dark=0x293236, concrete=0x777975, wood=0x655747, amber=0xc29a54;
  add(0,-.16,0,4.8,.32,3.8,polluted?0x57394e:0x465057,'floor');
- add(0,1.15,-1.84,4.8,2.3,.24,concrete);add(-2.3,.75,0,.2,1.5,3.8,concrete);
+ for(const x of [-1.55,1.55])add(x,1.15,-1.84,1.7,2.3,.24,concrete);add(0,2.17,-1.84,1.4,.26,.24,concrete);for(const z of [-1.3,1.3])add(-2.3,.75,z,.2,1.5,1.2,concrete);
  for(const x of [-2.15,2.15])add(x,1.15,-1.65,.24,2.3,.28,steel);
  add(0,2.18,-1.65,4.6,.22,.28,dark);add(0,.13,-1.63,4.5,.22,.12,dark);
  for(let i=0;i<5;i++)add(-1.8+i*.9,.012,0,.025,.018,3.5,0x343d40);
