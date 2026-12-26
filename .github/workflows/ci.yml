@@ -36,6 +36,7 @@ jobs:
           for i in {1..30}; do curl -fs http://127.0.0.1:4173 && break; sleep 1; done
           node scripts/character-benchmark.mjs
           node scripts/browser-smoke.mjs
+          node scripts/scene-benchmark.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -43,3 +44,4 @@ jobs:
           path: |
             *-smoke.png
             character-benchmark.json
+            scene-benchmark.json
