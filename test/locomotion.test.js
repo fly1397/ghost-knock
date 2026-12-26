@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createHumanRig} from '../src/human-rig.js';import {gaitRate,gaitSpeed,groundFeet} from '../src/locomotion.js';
+test('gait speed and animation rate follow movement',()=>{assert.ok(gaitSpeed('limp')<gaitSpeed('walk'));assert.equal(gaitRate('walk',0),0);assert.equal(gaitRate('walk',gaitSpeed('walk')),1);assert.equal(gaitRate('walk',100),2.5);});
+test('ground correction produces finite transforms',()=>{const r=createHumanRig();try{r.scene.updateMatrixWorld(true);assert.ok(Number.isFinite(groundFeet(r.scene,.1)));r.scene.traverse(o=>assert.ok(o.quaternion.toArray().every(Number.isFinite)));}finally{r.dispose();}});
