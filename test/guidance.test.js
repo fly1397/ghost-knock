@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {guidance} from '../src/guidance.js';import {initial} from '../src/game.js';
+test('guidance responds to visible resource and resident risk',()=>{const s=initial();s.food=2;s.integrity=50;s.people=[{room:0,pollution:70,health:30,kind:'human'}];const a=guidance(s);assert.ok(a.some(t=>t.includes('食物储备不足')));assert.ok(a.some(t=>t.includes('重度污染')));s.people[0].kind='ghost';assert.deepEqual(guidance(s),a);s.phase='won';assert.deepEqual(guidance(s),[]);});
